@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user profile in the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user profile."
+        },
+        "name": {
+          "type": "string",
+          "description": "User's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ]
+    },
+    "Appointment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Appointment",
+      "type": "object",
+      "description": "Represents a scheduled appointment.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the appointment."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Appointment)"
+        },
+        "appointmentTypeId": {
+          "type": "string",
+          "description": "Reference to AppointmentType. (Relationship: AppointmentType 1:N Appointment)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Start time of the appointment.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "End time of the appointment.",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the appointment."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "appointmentTypeId",
+        "startTime",
+        "endTime"
+      ]
+    },
+    "AppointmentType": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AppointmentType",
+      "type": "object",
+      "description": "Represents a type of appointment or service offered.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the appointment type."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the appointment type (e.g., 'Consultation', 'Therapy Session')."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the appointment type."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Duration of the appointment type in minutes."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the appointment type."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "durationMinutes",
+        "price"
+      ]
+    },
+    "FinancialRecord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialRecord",
+      "type": "object",
+      "description": "Represents a financial record related to an appointment.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the financial record."
+        },
+        "appointmentId": {
+          "type": "string",
+          "description": "Reference to Appointment. (Relationship: Appointment 1:N FinancialRecord)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the financial transaction."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the financial transaction.",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of financial record (e.g., 'Payment', 'Refund')."
+        }
+      },
+      "required": [
+        "id",
+        "appointmentId",
+        "amount",
+        "date",
+        "type"
+      ]
+    },
+    "CommunityPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CommunityPost",
+      "type": "object",
+      "description": "Represents a post on the community board.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the community post."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N CommunityPost)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the community post."
+        },
+        "content": {
+          "type": "string",
+          "description": "Content of the community post."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the community post.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "content",
+        "date"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information.  Path-based ownership is used to restrict access to the user's own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/appointments/{appointmentId}",
+        "definition": {
+          "entityName": "Appointment",
+          "schema": {
+            "$ref": "#/backend/entities/Appointment"
+          },
+          "description": "Stores appointments for a specific user. Uses path-based ownership. Each Appointment document includes userId, enabling independent authorization rules based solely on the path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "appointmentId",
+              "description": "The unique identifier of the appointment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/appointmentTypes/{appointmentTypeId}",
+        "definition": {
+          "entityName": "AppointmentType",
+          "schema": {
+            "$ref": "#/backend/entities/AppointmentType"
+          },
+          "description": "Stores the different types of appointments or services offered. Open access, no need for user ID.",
+          "params": [
+            {
+              "name": "appointmentTypeId",
+              "description": "The unique identifier of the appointment type."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/financialRecords/{financialRecordId}",
+        "definition": {
+          "entityName": "FinancialRecord",
+          "schema": {
+            "$ref": "#/backend/entities/FinancialRecord"
+          },
+          "description": "Stores financial records related to appointments. Open access, no need for user ID.",
+          "params": [
+            {
+              "name": "financialRecordId",
+              "description": "The unique identifier of the financial record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/communityPosts/{communityPostId}",
+        "definition": {
+          "entityName": "CommunityPost",
+          "schema": {
+            "$ref": "#/backend/entities/CommunityPost"
+          },
+          "description": "Stores community posts. Open access, no need for user ID.",
+          "params": [
+            {
+              "name": "communityPostId",
+              "description": "The unique identifier of the community post."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to manage user profiles, appointments, appointment types, financial records, and community posts. It prioritizes authorization independence and data clarity.\n\n- **Authorization Independence:** The structure uses path-based ownership for user-specific data (e.g., appointments). This avoids the need for `get()` calls in security rules to validate ownership.  Since appointments are stored under the user's ID, access can be directly controlled using `request.auth.uid == userId` in rules.\n\n- **Structural Segregation:**  User-specific data (appointments, profile) are stored in collections under the user's document, ensuring only the user (or admins with appropriate rules, if implemented) can access them.\n\n- **Access Modeling:** Path-based ownership (`/users/{userId}/...`) is used for private user data.  The `AppointmentType` collection is at the root level, allowing for a global catalog of available appointment types.  This supports QAPs because listing of appointment types does not require any data filtering logic in rules.\n\nThis design simplifies security rules, enhances scalability, and makes debugging easier by ensuring that authorization checks are straightforward and data access patterns are predictable."
+  }
+}

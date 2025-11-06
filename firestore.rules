@@ -1,0 +1,131 @@
+/**
+ * @fileoverview Firestore Security Rules for the application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and appointments,
+ * while allowing open access to appointment types, financial records, and community posts.
+ * This enables users to manage their own data while providing public access to general information.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information, accessible only to the user themselves.
+ * - /users/{userId}/appointments/{appointmentId}: Stores appointments for a specific user, accessible only to the user.
+ * - /appointmentTypes/{appointmentTypeId}: Stores appointment types, publicly accessible.
+ * - /financialRecords/{financialRecordId}: Stores financial records, publicly accessible.
+ * - /communityPosts/{communityPostId}: Stores community posts, publicly accessible.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed for privacy.
+ * - Public read access is granted to appointment types, financial records, and community posts to facilitate discovery and community engagement.
+ * - The default security posture for ambiguous relationships is strict owner-only access.
+ *
+ * Denormalization for Authorization:
+ * - Appointments are stored under /users/{userId} to directly enforce ownership via path-based rules,
+ *   avoiding the need to duplicate user IDs within the appointment documents themselves. The userId is already present, it is not needed to denormalize.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Manages user profile data.
+     * @path /users/{userId}
+     * @allow (create) User with ID 'user123' can create their profile.
+     *   - Request: { auth: { uid: 'user123' }, resource: { data: { id: 'user123', name: 'John Doe', email: 'john.doe@example.com' } } }
+     * @allow (read, update, delete) User with ID 'user123' can read/update/delete their profile.
+     *   - Request: { auth: { uid: 'user123' } }
+     * @deny (create) User with ID 'user456' cannot create a profile with ID 'user123'.
+     *   - Request: { auth: { uid: 'user456' }, resource: { data: { id: 'user123', name: 'John Doe', email: 'john.doe@example.com' } } }
+     * @deny (read, update, delete) User with ID 'user456' cannot read/update/delete user 'user123's profile.
+     *   - Request: { auth: { uid: 'user456' } }
+     * @principle Enforces document ownership, validates ID on create, enforces ID immutability on update.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages appointments for a specific user.
+     * @path /users/{userId}/appointments/{appointmentId}
+     * @allow (create) User with ID 'user123' can create an appointment under their profile.
+     *   - Request: { auth: { uid: 'user123' }, resource: { data: { userId: 'user123', appointmentTypeId: 'appt1', startTime: '...', endTime: '...' } } }
+     * @allow (read, update, delete) User with ID 'user123' can read/update/delete their own appointments.
+     *   - Request: { auth: { uid: 'user123' } }
+     * @deny (create) User with ID 'user456' cannot create an appointment under user 'user123's profile.
+     *   - Request: { auth: { uid: 'user456' }, resource: { data: { userId: 'user123', appointmentTypeId: 'appt1', startTime: '...', endTime: '...' } } }
+     * @deny (read, update, delete) User with ID 'user456' cannot read/update/delete user 'user123's appointments.
+     *   - Request: { auth: { uid: 'user456' } }
+     * @principle Enforces document ownership, validates userId on create, enforces userId immutability on update.
+     */
+    match /users/{userId}/appointments/{appointmentId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages appointment types.
+     * @path /appointmentTypes/{appointmentTypeId}
+     * @allow (read) Any user can read appointment types.
+     *   - Request: { auth: { uid: 'anyuser' } }
+     * @allow (create, update, delete) No one, explicitly denied.
+     *   - Request: { auth: { uid: 'anyuser' } }
+     * @principle Provides public read access with no write access.
+     */
+    match /appointmentTypes/{appointmentTypeId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Manages financial records.
+     * @path /financialRecords/{financialRecordId}
+     * @allow (read) Any user can read financial records.
+     *   - Request: { auth: { uid: 'anyuser' } }
+     * @allow (create, update, delete) No one, explicitly denied.
+     *   - Request: { auth: { uid: 'anyuser' } }
+     * @principle Provides public read access with no write access.
+     */
+    match /financialRecords/{financialRecordId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Manages community posts.
+     * @path /communityPosts/{communityPostId}
+     * @allow (read) Any user can read community posts.
+     *   - Request: { auth: { uid: 'anyuser' } }
+     * @allow (create, update, delete) No one, explicitly denied.
+     *   - Request: { auth: { uid: 'anyuser' } }
+     * @principle Provides public read access with no write access.
+     */
+    match /communityPosts/{communityPostId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+  }
+}
