@@ -15,6 +15,7 @@ import {
   Bell,
   CreditCard,
   Palette,
+  Upload,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -80,6 +81,22 @@ export default function PerfilPage() {
             </CardContent>
         </Card>
         
+        <Card className="mb-6">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                    <Upload size={20} />
+                    Logo da Empresa
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">Faça o upload da logo que será exibida no topo do app.</p>
+                <Button variant="outline" className="w-full">
+                    <Upload className="mr-2 h-4 w-4" />
+                    Enviar Imagem
+                </Button>
+            </CardContent>
+        </Card>
+
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
