@@ -29,7 +29,7 @@ export default function ControlePage() {
             appt.id === id ? { 
                 ...appt, 
                 paymentStatus: status,
-                paymentMethod: status === 'Pendente' ? 'Nenhum' : appt.paymentMethod,
+                paymentMethod: status === 'Pendente' ? 'Nenhum' : appt.paymentMethod === 'Nenhum' ? 'Pix' : appt.paymentMethod,
             } : appt
         ));
     };
@@ -46,7 +46,7 @@ export default function ControlePage() {
         }
         const selectedClient = mockClients.find(c => c.id === selectedClientId);
         if (!selectedClient) {
-            return appointments;
+            return []; // Return empty if client not found
         }
         return appointments.filter(appt => appt.client === selectedClient.name);
     }, [selectedClientId, appointments]);
