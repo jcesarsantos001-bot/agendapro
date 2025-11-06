@@ -57,6 +57,24 @@
         "description": {
           "type": "string",
           "description": "Description of the appointment."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "The payment status of the appointment.",
+          "enum": [
+            "Pendente",
+            "Pago"
+          ]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "The payment method used for the appointment.",
+          "enum": [
+            "Nenhum",
+            "Pix",
+            "Dinheiro",
+            "Cartão"
+          ]
         }
       },
       "required": [
@@ -64,7 +82,8 @@
         "userId",
         "serviceId",
         "startTime",
-        "endTime"
+        "endTime",
+        "paymentStatus"
       ]
     },
     "Service": {
@@ -95,6 +114,7 @@
         }
       },
       "required": [
+        "id",
         "name",
         "durationMinutes",
         "price"
@@ -269,5 +289,4 @@
     "reasoning": "The Firestore structure is designed to manage user profiles, appointments, services, financial records, and community posts. It prioritizes authorization independence and data clarity.\n\n- **Authorization Independence:** The structure uses path-based ownership for user-specific data (e.g., appointments). This avoids the need for `get()` calls in security rules to validate ownership.  Since appointments are stored under the user's ID, access can be directly controlled using `request.auth.uid == userId` in rules.\n\n- **Structural Segregation:**  User-specific data (appointments, profile) are stored in collections under the user's document, ensuring only the user (or admins with appropriate rules, if implemented) can access them.\n\n- **Access Modeling:** Path-based ownership (`/users/{userId}/...`) is used for private user data.  The `Service` collection is at the root level, allowing for a global catalog of available service types. This supports QAPs because listing of service types does not require any data filtering logic in rules. Creating services is restricted to authenticated users.\n\nThis design simplifies security rules, enhances scalability, and makes debugging easier by ensuring that authorization checks are straightforward and data access patterns are predictable."
   }
 }
-
     

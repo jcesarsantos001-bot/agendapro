@@ -10,6 +10,8 @@ export type Appointment = {
   avatar: string;
   service: string;
   duration: string;
+  paymentStatus: "Pago" | "Pendente";
+  paymentMethod: "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
 };
 
 export type Service = {
@@ -49,6 +51,8 @@ export const mockAppointments: Appointment[] = [
     avatar: "https://picsum.photos/seed/101/100/100",
     service: "Consulta Inicial",
     duration: "60 min",
+    paymentStatus: "Pago",
+    paymentMethod: "Pix",
   },
   {
     id: "2",
@@ -59,6 +63,8 @@ export const mockAppointments: Appointment[] = [
     avatar: "https://picsum.photos/seed/102/100/100",
     service: "Terapia de Casal",
     duration: "60 min",
+    paymentStatus: "Pendente",
+    paymentMethod: "Nenhum",
   },
   {
     id: "3",
@@ -69,6 +75,8 @@ export const mockAppointments: Appointment[] = [
     avatar: "https://picsum.photos/seed/103/100/100",
     service: "Acompanhamento",
     duration: "30 min",
+    paymentStatus: "Pago",
+    paymentMethod: "Cartão",
   },
   {
     id: "4",
@@ -79,6 +87,8 @@ export const mockAppointments: Appointment[] = [
     avatar: "https://picsum.photos/seed/104/100/100",
     service: "Consulta Inicial",
     duration: "60 min",
+    paymentStatus: "Pendente",
+    paymentMethod: "Nenhum",
   },
     {
     id: "5",
@@ -89,6 +99,8 @@ export const mockAppointments: Appointment[] = [
     avatar: "https://picsum.photos/seed/105/100/100",
     service: "Acompanhamento",
     duration: "30 min",
+    paymentStatus: "Pendente",
+    paymentMethod: "Nenhum",
   },
 ];
 
@@ -251,4 +263,5 @@ export const generateTimeSlots = (duration: 30 | 60) => {
 
 // For backwards compatibility
 export const timeSlots = generateTimeSlots(30);
+
     

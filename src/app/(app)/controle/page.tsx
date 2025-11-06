@@ -1,29 +1,111 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+'use client';
+
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { mockCommunityPosts } from "@/lib/placeholder-data";
-import { MessageSquare, User } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { mockAppointments } from "@/lib/placeholder-data";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import type { Appointment } from "@/lib/placeholder-data";
+
+type PaymentStatus = "Pago" | "Pendente";
+type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
+
 
 export default function ControlePage() {
+    const [appointments, setAppointments] = useState<Appointment[]>(mockAppointments);
+
+    const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
+        setAppointments(prev => prev.map(appt => 
+            appt.id === id ? { 
+                ...appt, 
+                paymentStatus: status,
+                // Se o status for pendente, reseta o método de pagamento
+                paymentMethod: status === 'Pendente' ? 'Nenhum' : appt.paymentMethod,
+            } : appt
+        ));
+    };
+    
+    const handlePaymentMethodChange = (id: string, method: PaymentMethod) => {
+        setAppointments(prev => prev.map(appt => 
+            appt.id === id ? { ...appt, paymentMethod: method } : appt
+        ));
+    };
+
+
   return (
     <div className="p-4 md:p-6">
       <header className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight">Painel de Controle</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Controle de Pagamentos</h1>
         <p className="text-muted-foreground">
-          Gerencie as configurações e informações do seu app.
+          Gerencie o status de pagamento dos seus atendimentos.
         </p>
       </header>
 
-      <div className="space-y-6">
-        {/* O conteúdo do antigo mural foi removido. Pode adicionar novos cartões de controle aqui. */}
-        <Card>
-            <CardHeader>
-                <CardTitle>Controle de Exemplo</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <p>Aqui você pode adicionar seus componentes de controle.</p>
-            </CardContent>
-        </Card>
+      <div className="space-y-4">
+        {appointments.map((appt) => (
+            <Card key={appt.id}>
+                <CardHeader className="pb-2">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle className="text-base">{appt.client}</CardTitle>
+                            <p className="text-sm text-muted-foreground">{appt.service}</p>
+                        </div>
+                        <Badge variant={appt.paymentStatus === 'Pago' ? 'default' : 'destructive'} className={cn(
+                            appt.paymentStatus === 'Pago' ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20'
+                        )}>
+                            {appt.paymentStatus}
+                        </Badge>
+                    </div>
+                </CardHeader>
+                <CardContent className="flex flex-col sm:flex-row gap-4">
+                    <div className="flex-1 space-y-2">
+                        <label className="text-xs font-medium text-muted-foreground">Status do Pagamento</label>
+                        <Select
+                            value={appt.paymentStatus}
+                            onValueChange={(value: PaymentStatus) => handlePaymentStatusChange(appt.id, value)}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Pendente">Pendente</SelectItem>
+                                <SelectItem value="Pago">Pago</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                   {appt.paymentStatus === 'Pago' && (
+                     <div className="flex-1 space-y-2">
+                        <label className="text-xs font-medium text-muted-foreground">Forma de Pagamento</label>
+                        <Select
+                            value={appt.paymentMethod}
+                            onValueChange={(value: PaymentMethod) => handlePaymentMethodChange(appt.id, value)}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="Forma de Pgto." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Pix">Pix</SelectItem>
+                                <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+                                <SelectItem value="Cartão">Cartão</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                   )}
+                </CardContent>
+            </Card>
+        ))}
       </div>
     </div>
   );
 }
+
+    
