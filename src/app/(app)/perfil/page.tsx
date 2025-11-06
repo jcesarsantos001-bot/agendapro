@@ -16,6 +16,10 @@ import {
   Palette,
   Upload,
   Save,
+  Briefcase,
+  DollarSign,
+  Clock,
+  Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -44,6 +48,10 @@ export default function PerfilPage() {
 
   const menuItems = [
     { icon: User, text: "Editar Perfil", action: () => {} },
+    { icon: Briefcase, text: "Cadastro de Serviços", action: () => {} },
+    { icon: DollarSign, text: "Cadastro de Valores", action: () => {} },
+    { icon: Clock, text: "Cadastro de Tempo de Serviço", action: () => {} },
+    { icon: Users, text: "Cadastro de Funcionários", action: () => {} },
     { icon: Bell, text: "Notificações", action: () => {} },
     { icon: CreditCard, text: "Pagamentos", action: () => {} },
     { icon: Shield, text: "Segurança", action: () => {} },
