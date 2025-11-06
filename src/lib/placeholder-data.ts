@@ -143,6 +143,30 @@ export const monthlyFinancials = [
   { month: "Jun", received: 8500, pending: 1200 },
 ];
 
+export const weeklyFinancials = [
+  { day: "Dom", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+  { day: "Seg", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+  { day: "Ter", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+  { day: "Qua", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+  { day: "Qui", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+  { day: "Sex", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+  { day: "Sáb", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+];
+
+export const dailyFinancials = [
+  { hour: "08:00", received: 0, pending: 0 },
+  { hour: "09:00", received: 75, pending: 0 },
+  { hour: "10:00", received: 50, pending: 50 },
+  { hour: "11:00", received: 0, pending: 0 },
+  { hour: "12:00", received: 0, pending: 0 },
+  { hour: "13:00", received: 0, pending: 0 },
+  { hour: "14:00", received: 120, pending: 30 },
+  { hour: "15:00", received: 0, pending: 0 },
+  { hour: "16:00", received: 200, pending: 0 },
+  { hour: "17:00", received: 0, pending: 0 },
+];
+
+
 const now = new Date();
 export const mockTransactions: Transaction[] = [
     // Today's transactions

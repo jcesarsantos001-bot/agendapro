@@ -4,9 +4,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { financialStats, monthlyFinancials, mockTransactions } from "@/lib/placeholder-data";
+import { financialStats, dailyFinancials, weeklyFinancials, monthlyFinancials, mockTransactions } from "@/lib/placeholder-data";
 import { DollarSign, Goal, Hourglass } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
 
 import {
@@ -61,6 +61,30 @@ export default function FinanceiroPage() {
     },
   };
 
+  const chartData = useMemo(() => {
+    switch (revenuePeriod) {
+      case 'day':
+        return dailyFinancials;
+      case 'week':
+        return weeklyFinancials;
+      case 'month':
+      default:
+        return monthlyFinancials;
+    }
+  }, [revenuePeriod]);
+
+  const xAxisDataKey = useMemo(() => {
+    switch (revenuePeriod) {
+      case 'day':
+        return 'hour';
+      case 'week':
+        return 'day';
+      case 'month':
+      default:
+        return 'month';
+    }
+  }, [revenuePeriod]);
+
   const getRevenueTitle = () => {
     switch (revenuePeriod) {
       case "day":
@@ -79,6 +103,25 @@ export default function FinanceiroPage() {
       currency: 'BRL',
     }).format(value);
   };
+  
+  const yAxisFormatter = (value: number) => {
+    if (revenuePeriod === 'month') {
+      return `R$${Number(value) / 1000}k`;
+    }
+    return `R$${value}`;
+  }
+
+  const getChartTitle = () => {
+     switch (revenuePeriod) {
+      case 'day':
+        return 'Receita e Pendências (Hoje)';
+      case 'week':
+        return 'Receita e Pendências (Semana)';
+      case 'month':
+      default:
+        return 'Receita e Pendências (Últimos Meses)';
+    }
+  }
 
   return (
     <div className="p-4 md:p-6">
@@ -140,17 +183,17 @@ export default function FinanceiroPage() {
       
       <Card>
         <CardHeader>
-          <CardTitle>Receita e Pendências nos Últimos Meses</CardTitle>
+          <CardTitle>{getChartTitle()}</CardTitle>
         </CardHeader>
         <CardContent className="pl-2">
           <ChartContainer config={chartConfig} className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
-                data={monthlyFinancials}
+                data={chartData}
                 margin={{ top: 20, right: 10, left: -20, bottom: 5 }}
               >
                 <XAxis
-                  dataKey="month"
+                  dataKey={xAxisDataKey}
                   stroke="#888888"
                   fontSize={12}
                   tickLine={false}
@@ -161,13 +204,16 @@ export default function FinanceiroPage() {
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(value) => `R$${Number(value) / 1000}k`}
+                  tickFormatter={yAxisFormatter}
                 />
                 <Tooltip
                   cursor={false}
                   content={<ChartTooltipContent 
                     formatter={(value, name) => [`R$ ${Number(value).toLocaleString('pt-BR')}`, chartConfig[name as keyof typeof chartConfig].label]}
-                    labelFormatter={(label) => `Em ${label}`}
+                    labelFormatter={(label) => {
+                      if (revenuePeriod === 'month') return `Em ${label}`;
+                      return label;
+                    }}
                   />}
                 />
                 <Legend content={<ChartLegendContent />} />
