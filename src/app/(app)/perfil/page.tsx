@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -36,7 +37,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFirebase } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection } from "firebase/firestore";
 
 export default function PerfilPage() {
@@ -47,8 +48,6 @@ export default function PerfilPage() {
     "";
   const [activeTheme, setActiveTheme] = useState("purple");
   const [newServiceName, setNewServiceName] = useState("");
-  const [newServiceDuration, setNewServiceDuration] = useState("");
-  const [newServicePrice, setNewServicePrice] = useState("");
   const [isServiceDialogOpen, setIsServiceDialogOpen] = useState(false);
 
 
@@ -68,10 +67,10 @@ export default function PerfilPage() {
   }
 
   const handleSaveService = () => {
-    if (!newServiceName || !newServiceDuration || !newServicePrice || !firestore) {
+    if (!newServiceName || !firestore) {
         toast({
             title: "Erro",
-            description: "Por favor, preencha todos os campos do serviço.",
+            description: "Por favor, preencha o nome do serviço.",
             variant: "destructive"
         })
         return;
@@ -80,8 +79,8 @@ export default function PerfilPage() {
     const servicesCollection = collection(firestore, 'services');
     addDocumentNonBlocking(servicesCollection, {
         name: newServiceName,
-        durationMinutes: Number(newServiceDuration),
-        price: Number(newServicePrice)
+        durationMinutes: 30, // Default value
+        price: 0 // Default value
     });
 
     toast({
@@ -90,8 +89,6 @@ export default function PerfilPage() {
     });
     
     setNewServiceName("");
-    setNewServiceDuration("");
-    setNewServicePrice("");
     setIsServiceDialogOpen(false);
   };
 
@@ -130,35 +127,9 @@ export default function PerfilPage() {
                             placeholder="Ex: Corte de Cabelo"
                         />
                     </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="service-duration" className="text-right">
-                            Duração
-                        </Label>
-                        <Input 
-                            id="service-duration" 
-                            type="number"
-                            value={newServiceDuration}
-                            onChange={(e) => setNewServiceDuration(e.target.value)}
-                            className="col-span-3" 
-                            placeholder="minutos"
-                        />
-                    </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="service-price" className="text-right">
-                            Preço (R$)
-                        </Label>
-                        <Input 
-                            id="service-price"
-                            type="number" 
-                            value={newServicePrice}
-                            onChange={(e) => setNewServicePrice(e.target.value)}
-                            className="col-span-3" 
-                            placeholder="Ex: 50.00"
-                        />
-                    </div>
                 </div>
                 <DialogFooter>
-                    <Button type="button" onClick={handleSaveService} disabled={!newServiceName || !newServiceDuration || !newServicePrice}>Salvar</Button>
+                    <Button type="button" onClick={handleSaveService} disabled={!newServiceName}>Salvar</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
