@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -14,9 +14,6 @@ import { mockAppointments } from "@/lib/placeholder-data";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Appointment } from "@/lib/placeholder-data";
-import { Calendar } from "@/components/ui/calendar";
-import { formatISO } from "date-fns";
-import { ptBR } from "date-fns/locale";
 
 type PaymentStatus = "Pago" | "Pendente";
 type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
@@ -24,17 +21,6 @@ type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
 
 export default function ControlePage() {
     const [appointments, setAppointments] = useState<Appointment[]>(mockAppointments);
-    const [date, setDate] = useState<Date | undefined>(new Date());
-
-    const selectedDateString = useMemo(() => {
-      if (!date) return null;
-      return formatISO(date, { representation: 'date' });
-    }, [date]);
-
-    const filteredAppointments = useMemo(() => {
-      if (!selectedDateString) return appointments;
-      return appointments.filter(appt => appt.date === selectedDateString);
-    }, [appointments, selectedDateString]);
 
     const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
         setAppointments(prev => prev.map(appt => 
@@ -61,29 +47,9 @@ export default function ControlePage() {
         </p>
       </header>
 
-      <Card className="mb-6">
-        <CardContent className="p-0">
-            <Calendar
-                mode="single"
-                selected={date}
-                onSelect={setDate}
-                className="p-0"
-                locale={ptBR}
-                classNames={{
-                    root: "w-full",
-                    months: "w-full",
-                    month: "w-full",
-                    table: "w-full",
-                    head_row: "w-full",
-                    row: "w-full justify-around",
-                }}
-            />
-        </CardContent>
-      </Card>
-
       <div className="space-y-4">
-        {filteredAppointments.length > 0 ? (
-            filteredAppointments.map((appt) => (
+        {appointments.length > 0 ? (
+            appointments.map((appt) => (
                 <Card key={appt.id}>
                     <CardHeader className="pb-2">
                         <div className="flex justify-between items-start">
@@ -138,7 +104,7 @@ export default function ControlePage() {
             ))
         ) : (
           <div className="text-center py-10 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground">Nenhum atendimento encontrado para este dia.</p>
+            <p className="text-muted-foreground">Nenhum atendimento encontrado.</p>
           </div>
         )}
       </div>
