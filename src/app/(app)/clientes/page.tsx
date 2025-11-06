@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -18,7 +19,7 @@ export default function ClientesPage() {
             <p className="text-muted-foreground">Gerencie seus contatos.</p>
           </div>
           <Button asChild size="icon" className="rounded-full h-12 w-12">
-            <Link href="#">
+            <Link href="/clientes/novo">
               <Plus className="h-6 w-6" />
               <span className="sr-only">Novo Cliente</span>
             </Link>

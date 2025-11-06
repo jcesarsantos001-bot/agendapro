@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -13,10 +14,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { generateTimeSlots, mockServices, Service } from "@/lib/placeholder-data";
-import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users } from "lucide-react";
+import { generateTimeSlots, mockServices, Service, mockClients } from "@/lib/placeholder-data";
+import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import Link from "next/link";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -25,7 +27,8 @@ export default function AgendamentoPage() {
 
   const timeSlots = useMemo(() => {
     if (!selectedService) return [];
-    return generateTimeSlots(selectedService.duration as 30 | 60);
+    const duration = selectedService.duration as 30 | 60;
+    return generateTimeSlots(duration);
   }, [selectedService]);
 
   const handleServiceChange = (serviceId: string) => {
@@ -102,14 +105,24 @@ export default function AgendamentoPage() {
                 <Users size={16} />
                 Selecione o Cliente
             </label>
-            <Select>
-                <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecione um cliente" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="new">Novo Cliente...</SelectItem>
-                </SelectContent>
-            </Select>
+            <div className="flex gap-2">
+              <Select>
+                  <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Selecione um cliente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {mockClients.map(client => (
+                          <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+              <Button asChild variant="outline" size="icon">
+                <Link href="/clientes/novo">
+                  <Plus />
+                  <span className="sr-only">Novo Cliente</span>
+                </Link>
+              </Button>
+            </div>
         </div>
 
         <div className="space-y-2">
