@@ -4,7 +4,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { toast } from "@/hooks/use-toast";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import {
@@ -16,6 +15,7 @@ import {
   CreditCard,
   Palette,
   Upload,
+  Save,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -34,6 +34,13 @@ export default function PerfilPage() {
     });
     router.push("/login");
   };
+
+  const handleSaveChanges = () => {
+    toast({
+        title: "Alterações Salvas!",
+        description: "Suas novas configurações de aparência foram aplicadas."
+    })
+  }
 
   const menuItems = [
     { icon: User, text: "Editar Perfil", action: () => {} },
@@ -123,7 +130,11 @@ export default function PerfilPage() {
             </CardContent>
         </Card>
 
-        <div className="mt-8">
+        <div className="mt-8 space-y-4">
+            <Button className="w-full gap-2 py-6 text-base" onClick={handleSaveChanges}>
+                <Save size={18} />
+                Salvar Alterações
+            </Button>
             <Button variant="destructive" className="w-full gap-2 py-6 text-base" onClick={handleLogout}>
                 <LogOut size={18} />
                 Sair da Conta
