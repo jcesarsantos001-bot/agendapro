@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Calendar } from "@/components/ui/calendar";
-import { mockAppointments } from "@/lib/placeholder-data";
-import { format, formatISO, parseISO } from "date-fns";
+import { mockAppointments, mockClients } from "@/lib/placeholder-data";
+import { format, formatISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Clock, Plus, User, Calendar as CalendarIcon } from "lucide-react";
 import Link from 'next/link';
@@ -23,7 +23,14 @@ export default function AgendaPage() {
 
   const filteredAppointments = useMemo(() => {
     if (!selectedDateString) return [];
-    return mockAppointments.filter(appt => appt.date === selectedDateString);
+    return mockAppointments.filter(appt => appt.date === selectedDateString).map(appt => {
+      const client = mockClients.find(c => c.id === appt.clientId);
+      return {
+        ...appt,
+        client: client?.name || 'Cliente desconhecido',
+        avatar: client?.avatar || '',
+      }
+    });
   }, [selectedDateString]);
 
   const getDayGreeting = () => {

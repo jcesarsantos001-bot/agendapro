@@ -7,6 +7,7 @@ export type Appointment = {
   time: string;
   title: string;
   client: string;
+  clientId: string;
   avatar: string;
   service: string;
   duration: string;
@@ -48,6 +49,7 @@ export const mockAppointments: Appointment[] = [
     time: "09:00",
     title: "Reunião de Alinhamento",
     client: "Ana Costa",
+    clientId: "1",
     avatar: "https://picsum.photos/seed/101/100/100",
     service: "Consulta Inicial",
     duration: "60 min",
@@ -60,6 +62,7 @@ export const mockAppointments: Appointment[] = [
     time: "10:30",
     title: "Sessão de Terapia",
     client: "Carlos Souza",
+    clientId: "2",
     avatar: "https://picsum.photos/seed/102/100/100",
     service: "Terapia de Casal",
     duration: "60 min",
@@ -72,6 +75,7 @@ export const mockAppointments: Appointment[] = [
     time: "14:00",
     title: "Consulta de Rotina",
     client: "Beatriz Lima",
+    clientId: "3",
     avatar: "https://picsum.photos/seed/103/100/100",
     service: "Acompanhamento",
     duration: "30 min",
@@ -84,6 +88,7 @@ export const mockAppointments: Appointment[] = [
     time: "16:00",
     title: "Primeira Consulta",
     client: "Daniel Alves",
+    clientId: "4",
     avatar: "https://picsum.photos/seed/104/100/100",
     service: "Consulta Inicial",
     duration: "60 min",
@@ -96,6 +101,7 @@ export const mockAppointments: Appointment[] = [
     time: "15:00",
     title: "Retorno",
     client: "Fernanda Dias",
+    clientId: "5",
     avatar: "https://picsum.photos/seed/105/100/100",
     service: "Acompanhamento",
     duration: "30 min",
@@ -132,6 +138,13 @@ export const mockClients: Client[] = [
     email: "daniel.alves@example.com",
     phone: "(41) 93333-2222",
     avatar: "https://picsum.photos/seed/104/100/100",
+  },
+  {
+    id: "5",
+    name: "Fernanda Dias",
+    email: "fernanda.dias@example.com",
+    phone: "(51) 98888-7777",
+    avatar: "https://picsum.photos/seed/105/100/100",
   },
 ];
 
