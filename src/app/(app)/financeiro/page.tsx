@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -79,23 +80,29 @@ export default function FinanceiroPage() {
         <CardHeader>
           <CardTitle>Receita e Pendências nos Últimos Meses</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pl-2">
           <ChartContainer config={chartConfig} className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyFinancials} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                <XAxis
+              <BarChart 
+                data={monthlyFinancials}
+                layout="vertical"
+                margin={{ top: 5, right: 10, left: -20, bottom: 5 }}
+              >
+                <YAxis
                   dataKey="month"
+                  type="category"
                   stroke="#888888"
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
                 />
-                <YAxis
+                <XAxis
+                  type="number"
                   stroke="#888888"
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(value) => `R$${value / 1000}k`}
+                  tickFormatter={(value) => `R$${Number(value) / 1000}k`}
                 />
                 <Tooltip
                   cursor={false}
