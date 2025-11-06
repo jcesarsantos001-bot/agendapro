@@ -80,15 +80,55 @@ export const monthlyRevenue = [
   { month: "Jun", total: 8500 },
 ];
 
-export const timeSlots = [
-  "09:00 - 09:30",
-  "09:30 - 10:00",
-  "10:00 - 10:30",
-  "10:30 - 11:00",
-  "11:00 - 11:30",
-  "14:00 - 14:30",
-  "14:30 - 15:00",
-  "15:00 - 15:30",
-  "15:30 - 16:00",
-  "16:00 - 16:30",
-];
+const pad = (num: number) => num.toString().padStart(2, '0');
+
+export const generateTimeSlots = (duration: 30 | 60) => {
+  const slots = [];
+  // Morning slots 9am to 12pm
+  for (let hour = 9; hour < 12; hour++) {
+    for (let minutes = 0; minutes < 60; minutes += 30) {
+      if (duration === 60 && minutes !== 0) continue;
+      
+      const startHour = hour;
+      const startMinutes = minutes;
+      
+      let endHour = startHour;
+      let endMinutes = startMinutes + duration;
+
+      if (endMinutes >= 60) {
+        endHour += Math.floor(endMinutes / 60);
+        endMinutes = endMinutes % 60;
+      }
+      
+      if(endHour < 12 || (endHour === 12 && endMinutes === 0)) {
+         slots.push(`${pad(startHour)}:${pad(startMinutes)} - ${pad(endHour)}:${pad(endMinutes)}`);
+      }
+    }
+  }
+
+  // Afternoon slots 2pm to 5pm (14:00 to 17:00)
+  for (let hour = 14; hour < 17; hour++) {
+    for (let minutes = 0; minutes < 60; minutes += 30) {
+       if (duration === 60 && minutes !== 0) continue;
+
+      const startHour = hour;
+      const startMinutes = minutes;
+      
+      let endHour = startHour;
+      let endMinutes = startMinutes + duration;
+
+      if (endMinutes >= 60) {
+        endHour += Math.floor(endMinutes / 60);
+        endMinutes = endMinutes % 60;
+      }
+
+      if(endHour < 17 || (endHour === 17 && endMinutes === 0)) {
+         slots.push(`${pad(startHour)}:${pad(startMinutes)} - ${pad(endHour)}:${pad(endMinutes)}`);
+      }
+    }
+  }
+  return slots;
+};
+
+// For backwards compatibility
+export const timeSlots = generateTimeSlots(30);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -12,14 +12,17 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { timeSlots } from "@/lib/placeholder-data";
-import { Calendar as CalendarIcon, Clock, FileText } from "lucide-react";
+import { generateTimeSlots } from "@/lib/placeholder-data";
+import { Calendar as CalendarIcon, Clock, FileText, Hourglass } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const [duration, setDuration] = useState(30);
   const { toast } = useToast();
+
+  const timeSlots = useMemo(() => generateTimeSlots(duration), [duration]);
 
   const handleSchedule = () => {
     toast({
@@ -54,6 +57,22 @@ export default function AgendamentoPage() {
               disabled={(date) => date < new Date(new Date().setDate(new Date().getDate() - 1))}
             />
           </div>
+        </div>
+        
+        <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
+                <Hourglass size={16} />
+                Duração do Atendimento
+            </label>
+            <Select onValueChange={(value) => setDuration(parseInt(value))} defaultValue={duration.toString()}>
+                <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione a duração" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="30">30 minutos</SelectItem>
+                    <SelectItem value="60">1 hora</SelectItem>
+                </SelectContent>
+            </Select>
         </div>
 
         <div className="space-y-2">
