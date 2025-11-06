@@ -46,7 +46,7 @@ export default function PerfilPage() {
     { name: "purple", label: "Púrpura", color: "bg-purple-500" },
     { name: "blue", label: "Azul", color: "bg-blue-500" },
     { name: "green", label: "Verde", color: "bg-green-500" },
-    { name: "orange", label: "Laranja", color: "bg-orange-500" },
+    { name: "black", label: "Preto", color: "bg-gray-800" },
   ];
 
   return (
