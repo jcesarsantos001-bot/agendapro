@@ -36,7 +36,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFirebase } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking } from "@/firebase";
 import { collection } from "firebase/firestore";
 
 export default function PerfilPage() {
