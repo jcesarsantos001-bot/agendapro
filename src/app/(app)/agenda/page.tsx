@@ -1,15 +1,21 @@
+
+'use client';
+
+import { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Calendar } from "@/components/ui/calendar";
 import { mockAppointments } from "@/lib/placeholder-data";
-import { format, isToday } from "date-fns";
+import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Clock, Plus, User } from "lucide-react";
 import Link from 'next/link';
 
 export default function AgendaPage() {
-  const today = new Date();
+  const [date, setDate] = useState<Date | undefined>(new Date());
+
   const todaysAppointments = mockAppointments;
 
   return (
@@ -18,7 +24,7 @@ export default function AgendaPage() {
         <div className="flex justify-between items-center">
           <div>
             <p className="text-sm text-muted-foreground">
-              {format(today, "eeee, d 'de' MMMM", { locale: ptBR })}
+              {date ? format(date, "eeee, d 'de' MMMM", { locale: ptBR }) : 'Selecione uma data'}
             </p>
             <h1 className="text-3xl font-bold tracking-tight">Sua Agenda</h1>
           </div>
@@ -31,9 +37,29 @@ export default function AgendaPage() {
         </div>
       </header>
 
+      <Card className="mb-6">
+        <CardContent className="p-0">
+            <Calendar
+                mode="single"
+                selected={date}
+                onSelect={setDate}
+                className="p-0"
+                locale={ptBR}
+                classNames={{
+                    root: "w-full",
+                    months: "w-full",
+                    month: "w-full",
+                    table: "w-full",
+                    head_row: "w-full",
+                    row: "w-full justify-around",
+                }}
+            />
+        </CardContent>
+      </Card>
+
       <section>
         <h2 className="text-lg font-semibold mb-4 text-primary">
-          Agendamentos de Hoje
+          Agendamentos
         </h2>
         <div className="space-y-4">
           {todaysAppointments.length > 0 ? (
