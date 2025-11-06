@@ -1,8 +1,9 @@
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/hooks/use-toast";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -13,14 +14,17 @@ import {
   User,
   Bell,
   CreditCard,
+  Palette,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export default function PerfilPage() {
   const router = useRouter();
   const userAvatar =
     PlaceHolderImages.find((img) => img.id === "main-user-avatar")?.imageUrl ||
     "";
+  const [activeTheme, setActiveTheme] = useState("purple");
 
   const handleLogout = () => {
     toast({
@@ -35,6 +39,13 @@ export default function PerfilPage() {
     { icon: Bell, text: "Notificações", action: () => {} },
     { icon: CreditCard, text: "Pagamentos", action: () => {} },
     { icon: Shield, text: "Segurança", action: () => {} },
+  ];
+
+  const themes = [
+    { name: "purple", label: "Púrpura", color: "bg-purple-500" },
+    { name: "blue", label: "Azul", color: "bg-blue-500" },
+    { name: "green", label: "Verde", color: "bg-green-500" },
+    { name: "orange", label: "Laranja", color: "bg-orange-500" },
   ];
 
   return (
@@ -53,7 +64,7 @@ export default function PerfilPage() {
             <p className="text-muted-foreground">maria.silva@email.com</p>
         </div>
 
-        <Card>
+        <Card className="mb-6">
             <CardContent className="p-2">
                 <ul className="divide-y">
                     {menuItems.map((item, index) => (
@@ -66,6 +77,32 @@ export default function PerfilPage() {
                         </li>
                     ))}
                 </ul>
+            </CardContent>
+        </Card>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                    <Palette size={20} />
+                    Aparência
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">Escolha a cor principal do aplicativo.</p>
+                <div className="flex justify-around">
+                    {themes.map((theme) => (
+                        <div key={theme.name} className="flex flex-col items-center gap-2">
+                            <button
+                                onClick={() => setActiveTheme(theme.name)}
+                                className={`h-10 w-10 rounded-full ${theme.color} border-2 ${
+                                    activeTheme === theme.name ? 'border-primary ring-2 ring-primary/50' : 'border-transparent'
+                                } transition-all`}
+                                aria-label={`Mudar para tema ${theme.label}`}
+                            />
+                            <span className={`text-xs font-medium ${activeTheme === theme.name ? 'text-primary' : 'text-muted-foreground'}`}>{theme.label}</span>
+                        </div>
+                    ))}
+                </div>
             </CardContent>
         </Card>
 
