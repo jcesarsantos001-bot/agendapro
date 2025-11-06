@@ -15,7 +15,7 @@ const navItems = [
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
-  { href: "/mural", label: "Mural", icon: LayoutGrid },
+  { href: "/controle", label: "Controle", icon: LayoutGrid },
   { href: "/perfil", label: "Perfil", icon: User },
 ];
 
