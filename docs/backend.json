@@ -40,9 +40,9 @@
           "type": "string",
           "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Appointment)"
         },
-        "appointmentTypeId": {
+        "serviceId": {
           "type": "string",
-          "description": "Reference to AppointmentType. (Relationship: AppointmentType 1:N Appointment)"
+          "description": "Reference to Service. (Relationship: Service 1:N Appointment)"
         },
         "startTime": {
           "type": "string",
@@ -62,40 +62,39 @@
       "required": [
         "id",
         "userId",
-        "appointmentTypeId",
+        "serviceId",
         "startTime",
         "endTime"
       ]
     },
-    "AppointmentType": {
+    "Service": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "AppointmentType",
+      "title": "Service",
       "type": "object",
-      "description": "Represents a type of appointment or service offered.",
+      "description": "Represents a type of service offered.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the appointment type."
+          "description": "Unique identifier for the service."
         },
         "name": {
           "type": "string",
-          "description": "Name of the appointment type (e.g., 'Consultation', 'Therapy Session')."
+          "description": "Name of the service type (e.g., 'Corte de Cabelo', 'Manicure')."
         },
         "description": {
           "type": "string",
-          "description": "Description of the appointment type."
+          "description": "Description of the service type."
         },
         "durationMinutes": {
           "type": "number",
-          "description": "Duration of the appointment type in minutes."
+          "description": "Duration of the service in minutes."
         },
         "price": {
           "type": "number",
-          "description": "Price of the appointment type."
+          "description": "Price of the service."
         }
       },
       "required": [
-        "id",
         "name",
         "durationMinutes",
         "price"
@@ -219,17 +218,17 @@
         }
       },
       {
-        "path": "/appointmentTypes/{appointmentTypeId}",
+        "path": "/services/{serviceId}",
         "definition": {
-          "entityName": "AppointmentType",
+          "entityName": "Service",
           "schema": {
-            "$ref": "#/backend/entities/AppointmentType"
+            "$ref": "#/backend/entities/Service"
           },
-          "description": "Stores the different types of appointments or services offered. Open access, no need for user ID.",
+          "description": "Stores the different types of services offered. Open read access, create access for authenticated users.",
           "params": [
             {
-              "name": "appointmentTypeId",
-              "description": "The unique identifier of the appointment type."
+              "name": "serviceId",
+              "description": "The unique identifier of the service."
             }
           ]
         }
@@ -267,6 +266,8 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to manage user profiles, appointments, appointment types, financial records, and community posts. It prioritizes authorization independence and data clarity.\n\n- **Authorization Independence:** The structure uses path-based ownership for user-specific data (e.g., appointments). This avoids the need for `get()` calls in security rules to validate ownership.  Since appointments are stored under the user's ID, access can be directly controlled using `request.auth.uid == userId` in rules.\n\n- **Structural Segregation:**  User-specific data (appointments, profile) are stored in collections under the user's document, ensuring only the user (or admins with appropriate rules, if implemented) can access them.\n\n- **Access Modeling:** Path-based ownership (`/users/{userId}/...`) is used for private user data.  The `AppointmentType` collection is at the root level, allowing for a global catalog of available appointment types.  This supports QAPs because listing of appointment types does not require any data filtering logic in rules.\n\nThis design simplifies security rules, enhances scalability, and makes debugging easier by ensuring that authorization checks are straightforward and data access patterns are predictable."
+    "reasoning": "The Firestore structure is designed to manage user profiles, appointments, services, financial records, and community posts. It prioritizes authorization independence and data clarity.\n\n- **Authorization Independence:** The structure uses path-based ownership for user-specific data (e.g., appointments). This avoids the need for `get()` calls in security rules to validate ownership.  Since appointments are stored under the user's ID, access can be directly controlled using `request.auth.uid == userId` in rules.\n\n- **Structural Segregation:**  User-specific data (appointments, profile) are stored in collections under the user's document, ensuring only the user (or admins with appropriate rules, if implemented) can access them.\n\n- **Access Modeling:** Path-based ownership (`/users/{userId}/...`) is used for private user data.  The `Service` collection is at the root level, allowing for a global catalog of available service types. This supports QAPs because listing of service types does not require any data filtering logic in rules. Creating services is restricted to authenticated users.\n\nThis design simplifies security rules, enhances scalability, and makes debugging easier by ensuring that authorization checks are straightforward and data access patterns are predictable."
   }
 }
+
+    

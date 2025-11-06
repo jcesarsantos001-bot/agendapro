@@ -35,14 +35,21 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFirebase, addDocumentNonBlocking } from "@/firebase";
+import { collection } from "firebase/firestore";
 
 export default function PerfilPage() {
   const router = useRouter();
+  const { firestore } = useFirebase();
   const userAvatar =
     PlaceHolderImages.find((img) => img.id === "main-user-avatar")?.imageUrl ||
     "";
   const [activeTheme, setActiveTheme] = useState("purple");
   const [newServiceName, setNewServiceName] = useState("");
+  const [newServiceDuration, setNewServiceDuration] = useState("");
+  const [newServicePrice, setNewServicePrice] = useState("");
+  const [isServiceDialogOpen, setIsServiceDialogOpen] = useState(false);
+
 
   const handleLogout = () => {
     toast({
@@ -60,12 +67,31 @@ export default function PerfilPage() {
   }
 
   const handleSaveService = () => {
-    if (!newServiceName) return;
+    if (!newServiceName || !newServiceDuration || !newServicePrice || !firestore) {
+        toast({
+            title: "Erro",
+            description: "Por favor, preencha todos os campos do serviço.",
+            variant: "destructive"
+        })
+        return;
+    };
+    
+    const servicesCollection = collection(firestore, 'services');
+    addDocumentNonBlocking(servicesCollection, {
+        name: newServiceName,
+        durationMinutes: Number(newServiceDuration),
+        price: Number(newServicePrice)
+    });
+
     toast({
       title: "Serviço Salvo!",
       description: `O serviço "${newServiceName}" foi adicionado com sucesso.`,
     });
+    
     setNewServiceName("");
+    setNewServiceDuration("");
+    setNewServicePrice("");
+    setIsServiceDialogOpen(false);
   };
 
   const menuItems = [
@@ -73,9 +99,9 @@ export default function PerfilPage() {
     { 
       icon: Briefcase, 
       text: "Cadastro de Serviços", 
-      action: null, // Será tratado pelo DialogTrigger
+      action: null,
       dialog: (
-        <Dialog>
+        <Dialog open={isServiceDialogOpen} onOpenChange={setIsServiceDialogOpen}>
             <DialogTrigger asChild>
                 <button className="flex items-center w-full p-4 text-left hover:bg-accent rounded-lg transition-colors">
                     <Briefcase className="h-5 w-5 mr-4 text-primary" />
@@ -87,7 +113,7 @@ export default function PerfilPage() {
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2"><Briefcase size={20} /> Cadastrar Novo Serviço</DialogTitle>
                     <DialogDescription>
-                        Digite o nome do novo serviço que você deseja oferecer.
+                        Adicione as informações do novo serviço que você deseja oferecer.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -103,18 +129,40 @@ export default function PerfilPage() {
                             placeholder="Ex: Corte de Cabelo"
                         />
                     </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="service-duration" className="text-right">
+                            Duração
+                        </Label>
+                        <Input 
+                            id="service-duration" 
+                            type="number"
+                            value={newServiceDuration}
+                            onChange={(e) => setNewServiceDuration(e.target.value)}
+                            className="col-span-3" 
+                            placeholder="minutos"
+                        />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="service-price" className="text-right">
+                            Preço (R$)
+                        </Label>
+                        <Input 
+                            id="service-price"
+                            type="number" 
+                            value={newServicePrice}
+                            onChange={(e) => setNewServicePrice(e.target.value)}
+                            className="col-span-3" 
+                            placeholder="Ex: 50.00"
+                        />
+                    </div>
                 </div>
                 <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button" onClick={handleSaveService} disabled={!newServiceName}>Salvar</Button>
-                    </DialogClose>
+                    <Button type="button" onClick={handleSaveService} disabled={!newServiceName || !newServiceDuration || !newServicePrice}>Salvar</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
       )
     },
-    { icon: DollarSign, text: "Cadastro de Valores", action: () => {} },
-    { icon: Clock, text: "Cadastro de Tempo de Serviço", action: () => {} },
     { icon: Users, text: "Cadastro de Funcionários", action: () => {} },
     { icon: Bell, text: "Notificações", action: () => {} },
     { icon: CreditCard, text: "Pagamentos", action: () => {} },
@@ -218,3 +266,5 @@ export default function PerfilPage() {
     </div>
   );
 }
+
+    

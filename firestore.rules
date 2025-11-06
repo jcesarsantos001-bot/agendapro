@@ -3,19 +3,19 @@
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for user profiles and appointments,
- * while allowing open access to appointment types, financial records, and community posts.
+ * while allowing open access to services, financial records, and community posts.
  * This enables users to manage their own data while providing public access to general information.
  *
  * Data Structure:
  * - /users/{userId}: Stores user profile information, accessible only to the user themselves.
  * - /users/{userId}/appointments/{appointmentId}: Stores appointments for a specific user, accessible only to the user.
- * - /appointmentTypes/{appointmentTypeId}: Stores appointment types, publicly accessible.
+ * - /services/{serviceId}: Stores service types, publicly readable, creatable by authenticated users.
  * - /financialRecords/{financialRecordId}: Stores financial records, publicly accessible.
  * - /communityPosts/{communityPostId}: Stores community posts, publicly accessible.
  *
  * Key Security Decisions:
  * - User listing is disallowed for privacy.
- * - Public read access is granted to appointment types, financial records, and community posts to facilitate discovery and community engagement.
+ * - Public read access is granted to services, financial records, and community posts to facilitate discovery and community engagement.
  * - The default security posture for ambiguous relationships is strict owner-only access.
  *
  * Denormalization for Authorization:
@@ -60,11 +60,11 @@ service cloud.firestore {
      * @description Manages appointments for a specific user.
      * @path /users/{userId}/appointments/{appointmentId}
      * @allow (create) User with ID 'user123' can create an appointment under their profile.
-     *   - Request: { auth: { uid: 'user123' }, resource: { data: { userId: 'user123', appointmentTypeId: 'appt1', startTime: '...', endTime: '...' } } }
+     *   - Request: { auth: { uid: 'user123' }, resource: { data: { userId: 'user123', serviceId: 'serv1', startTime: '...', endTime: '...' } } }
      * @allow (read, update, delete) User with ID 'user123' can read/update/delete their own appointments.
      *   - Request: { auth: { uid: 'user123' } }
      * @deny (create) User with ID 'user456' cannot create an appointment under user 'user123's profile.
-     *   - Request: { auth: { uid: 'user456' }, resource: { data: { userId: 'user123', appointmentTypeId: 'appt1', startTime: '...', endTime: '...' } } }
+     *   - Request: { auth: { uid: 'user456' }, resource: { data: { userId: 'user123', serviceId: 'serv1', startTime: '...', endTime: '...' } } }
      * @deny (read, update, delete) User with ID 'user456' cannot read/update/delete user 'user123's appointments.
      *   - Request: { auth: { uid: 'user456' } }
      * @principle Enforces document ownership, validates userId on create, enforces userId immutability on update.
@@ -87,17 +87,20 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages appointment types.
-     * @path /appointmentTypes/{appointmentTypeId}
-     * @allow (read) Any user can read appointment types.
+     * @description Manages service types.
+     * @path /services/{serviceId}
+     * @allow (read) Any user can read service types.
      *   - Request: { auth: { uid: 'anyuser' } }
-     * @allow (create, update, delete) No one, explicitly denied.
-     *   - Request: { auth: { uid: 'anyuser' } }
-     * @principle Provides public read access with no write access.
+     * @allow (create) Authenticated users can create services.
+     *   - Request: { auth: { uid: 'user123' }, resource: { data: { name: 'New Service', duration: 60, price: 100 } } }
+     * @deny (create) Anonymous users cannot create services.
+     *   - Request: { auth: null, resource: { data: { name: 'New Service' } } }
+     * @principle Provides public read access, with create access restricted to authenticated users.
      */
-    match /appointmentTypes/{appointmentTypeId} {
+    match /services/{serviceId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow create: if request.auth != null && request.resource.data.name is string && request.resource.data.durationMinutes is number && request.resource.data.price is number;
+      allow update, delete: if false;
     }
 
     /**
@@ -129,3 +132,4 @@ service cloud.firestore {
     }
   }
 }
+    

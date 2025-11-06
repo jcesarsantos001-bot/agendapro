@@ -14,7 +14,7 @@ export type Appointment = {
 export type Service = {
   id: string;
   name: string;
-  duration: number;
+  durationMinutes: number;
   price: number;
 };
 
@@ -33,12 +33,6 @@ export type Transaction = {
     description: string;
     status: 'received' | 'pending';
 };
-
-export const mockServices: Service[] = [
-    { id: "1", name: "Mão", duration: 30, price: 25.00 },
-    { id: "2", name: "Pé", duration: 30, price: 25.00 },
-    { id: "3", name: "Pé e Mão", duration: 60, price: 50.00 },
-];
 
 export const mockAppointments: Appointment[] = [
   {
@@ -238,3 +232,4 @@ export const generateTimeSlots = (duration: 30 | 60) => {
 
 // For backwards compatibility
 export const timeSlots = generateTimeSlots(30);
+    

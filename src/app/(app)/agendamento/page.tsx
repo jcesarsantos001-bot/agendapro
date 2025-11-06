@@ -14,27 +14,38 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { generateTimeSlots, mockServices, Service, mockClients } from "@/lib/placeholder-data";
+import { generateTimeSlots, Service, mockClients } from "@/lib/placeholder-data";
 import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [selectedService, setSelectedService] = useState<Service | undefined>(mockServices[0]);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
   const { toast } = useToast();
+  const { firestore } = useFirebase();
+
+  const servicesCollection = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'services');
+  }, [firestore]);
+
+  const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
+
+  const selectedService = useMemo(() => {
+    if (!selectedServiceId || !services) return undefined;
+    return services.find(s => s.id === selectedServiceId);
+  }, [selectedServiceId, services]);
 
   const timeSlots = useMemo(() => {
     if (!selectedService) return [];
-    const duration = selectedService.duration as 30 | 60;
+    const duration = selectedService.durationMinutes as 30 | 60;
     return generateTimeSlots(duration);
   }, [selectedService]);
 
-  const handleServiceChange = (serviceId: string) => {
-    const service = mockServices.find(s => s.id === serviceId);
-    setSelectedService(service);
-  };
 
   const handleSchedule = () => {
     toast({
@@ -76,12 +87,12 @@ export default function AgendamentoPage() {
                 <Tag size={16} />
                 Tipo de Atendimento
             </label>
-            <Select onValueChange={handleServiceChange} defaultValue={selectedService?.id}>
+            <Select onValueChange={setSelectedServiceId} value={selectedServiceId}>
                 <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecione o serviço" />
+                    <SelectValue placeholder={isLoadingServices ? "Carregando..." : "Selecione o serviço"} />
                 </SelectTrigger>
                 <SelectContent>
-                    {mockServices.map(service => (
+                    {services && services.map(service => (
                         <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>
                     ))}
                 </SelectContent>
@@ -92,7 +103,7 @@ export default function AgendamentoPage() {
             <div className="flex justify-between items-center text-sm text-muted-foreground bg-accent/50 p-3 rounded-lg">
                 <div className="flex items-center gap-2">
                     <Hourglass size={14}/>
-                    <span>Duração: <strong>{selectedService.duration} min</strong></span>
+                    <span>Duração: <strong>{selectedService.durationMinutes} min</strong></span>
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="font-semibold text-primary">Valor: <strong>R$ {selectedService.price.toFixed(2)}</strong></span>
@@ -159,3 +170,5 @@ export default function AgendamentoPage() {
     </div>
   );
 }
+
+    
