@@ -1,9 +1,12 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { financialStats, monthlyFinancials } from "@/lib/placeholder-data";
 import { DollarSign, Goal, Hourglass } from "lucide-react";
+import { useState } from "react";
 
 import {
   Bar,
@@ -17,6 +20,8 @@ import {
 import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 
 export default function FinanceiroPage() {
+  const [revenuePeriod, setRevenuePeriod] = useState("month");
+
   const chartConfig = {
     received: {
       label: "Recebido",
@@ -26,6 +31,18 @@ export default function FinanceiroPage() {
       label: "Pendente",
       color: "hsl(var(--chart-pending))",
     },
+  };
+
+  const getRevenueTitle = () => {
+    switch (revenuePeriod) {
+      case "day":
+        return "Receita Total (Hoje)";
+      case "week":
+        return "Receita Total (Semana)";
+      case "month":
+      default:
+        return "Receita Total (Mês)";
+    }
   };
 
   return (
@@ -39,9 +56,20 @@ export default function FinanceiroPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Receita Total (Mês)</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+            <div className="grid gap-1">
+              <CardTitle className="text-sm font-medium">{getRevenueTitle()}</CardTitle>
+            </div>
+            <Select defaultValue="month" onValueChange={setRevenuePeriod}>
+              <SelectTrigger className="w-24 h-8 text-xs">
+                <SelectValue placeholder="Período" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="day">Hoje</SelectItem>
+                <SelectItem value="week">Semana</SelectItem>
+                <SelectItem value="month">Mês</SelectItem>
+              </SelectContent>
+            </Select>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{financialStats.revenue}</div>
