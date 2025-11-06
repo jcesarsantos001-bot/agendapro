@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -85,19 +84,16 @@ export default function FinanceiroPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={monthlyFinancials}
-                layout="vertical"
-                margin={{ top: 5, right: 10, left: -20, bottom: 5 }}
+                margin={{ top: 20, right: 10, left: -20, bottom: 5 }}
               >
-                <YAxis
+                <XAxis
                   dataKey="month"
-                  type="category"
                   stroke="#888888"
                   fontSize={12}
                   tickLine={false}
                   axisLine={false}
                 />
-                <XAxis
-                  type="number"
+                <YAxis
                   stroke="#888888"
                   fontSize={12}
                   tickLine={false}
@@ -108,7 +104,7 @@ export default function FinanceiroPage() {
                   cursor={false}
                   content={<ChartTooltipContent 
                     formatter={(value, name) => [`R$ ${Number(value).toLocaleString('pt-BR')}`, chartConfig[name as keyof typeof chartConfig].label]}
-                    labelFormatter={(label) => label}
+                    labelFormatter={(label) => `Em ${label}`}
                   />}
                 />
                 <Legend content={<ChartLegendContent />} />
