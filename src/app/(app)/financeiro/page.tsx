@@ -4,9 +4,10 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { financialStats, monthlyFinancials } from "@/lib/placeholder-data";
+import { financialStats, monthlyFinancials, mockTransactions } from "@/lib/placeholder-data";
 import { DollarSign, Goal, Hourglass } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
 
 import {
   Bar,
@@ -19,8 +20,35 @@ import {
 } from "recharts";
 import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 
+type RevenuePeriod = "day" | "week" | "month";
+
 export default function FinanceiroPage() {
-  const [revenuePeriod, setRevenuePeriod] = useState("month");
+  const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
+  const [totalRevenue, setTotalRevenue] = useState(0);
+
+  useEffect(() => {
+    const now = new Date();
+    let interval: Interval;
+
+    switch (revenuePeriod) {
+      case "day":
+        interval = { start: startOfDay(now), end: endOfDay(now) };
+        break;
+      case "week":
+        interval = { start: startOfWeek(now), end: endOfWeek(now) };
+        break;
+      case "month":
+      default:
+        interval = { start: startOfMonth(now), end: endOfMonth(now) };
+        break;
+    }
+
+    const revenue = mockTransactions
+      .filter(t => t.status === 'received' && isWithinInterval(parseISO(t.date), interval))
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    setTotalRevenue(revenue);
+  }, [revenuePeriod]);
 
   const chartConfig = {
     received: {
@@ -44,6 +72,13 @@ export default function FinanceiroPage() {
         return "Receita Total (Mês)";
     }
   };
+  
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(value);
+  };
 
   return (
     <div className="p-4 md:p-6">
@@ -60,7 +95,7 @@ export default function FinanceiroPage() {
             <div className="grid gap-1">
               <CardTitle className="text-sm font-medium">{getRevenueTitle()}</CardTitle>
             </div>
-            <Select defaultValue="month" onValueChange={setRevenuePeriod}>
+            <Select defaultValue="month" onValueChange={(value: RevenuePeriod) => setRevenuePeriod(value)}>
               <SelectTrigger className="w-24 h-8 text-xs">
                 <SelectValue placeholder="Período" />
               </SelectTrigger>
@@ -72,7 +107,7 @@ export default function FinanceiroPage() {
             </Select>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{financialStats.revenue}</div>
+            <div className="text-2xl font-bold">{formatCurrency(totalRevenue)}</div>
           </CardContent>
         </Card>
         <Card>

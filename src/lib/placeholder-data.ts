@@ -1,4 +1,6 @@
 
+import { subDays, formatISO } from "date-fns";
+
 export type Appointment = {
   id: string;
   time: string;
@@ -22,6 +24,14 @@ export type Client = {
   email: string;
   phone: string;
   avatar: string;
+};
+
+export type Transaction = {
+    id: string;
+    date: string; // ISO 8601 format
+    amount: number;
+    description: string;
+    status: 'received' | 'pending';
 };
 
 export const mockServices: Service[] = [
@@ -131,6 +141,25 @@ export const monthlyFinancials = [
   { month: "Abr", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
   { month: "Mai", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
   { month: "Jun", received: 8500, pending: 1200 },
+];
+
+const now = new Date();
+export const mockTransactions: Transaction[] = [
+    // Today's transactions
+    { id: "t1", date: formatISO(now), amount: 75, description: "Serviço X", status: 'received' },
+    { id: "t2", date: formatISO(now), amount: 50, description: "Serviço Y", status: 'received' },
+    // Yesterday's transactions
+    { id: "t3", date: formatISO(subDays(now, 1)), amount: 120, description: "Serviço Z", status: 'received' },
+    // This week's transactions
+    { id: "t4", date: formatISO(subDays(now, 3)), amount: 200, description: "Serviço A", status: 'received' },
+    { id: "t5", date: formatISO(subDays(now, 4)), amount: 30, description: "Serviço B", status: 'pending' },
+    // Last week's transactions
+    { id: "t6", date: formatISO(subDays(now, 8)), amount: 150, description: "Serviço C", status: 'received' },
+    // This month's transactions
+    { id: "t7", date: formatISO(subDays(now, 15)), amount: 500, description: "Serviço D", status: 'received' },
+    { id: "t8", date: formatISO(subDays(now, 20)), amount: 250, description: "Serviço E", status: 'pending' },
+    // Last month's transactions
+    { id: "t9", date: formatISO(subDays(now, 40)), amount: 1000, description: "Serviço F", status: 'received' },
 ];
 
 const pad = (num: number) => num.toString().padStart(2, '0');
