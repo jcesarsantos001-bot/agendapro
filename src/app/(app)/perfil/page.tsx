@@ -47,9 +47,7 @@ export default function PerfilPage() {
     PlaceHolderImages.find((img) => img.id === "main-user-avatar")?.imageUrl ||
     "";
   const [activeTheme, setActiveTheme] = useState("purple");
-  const [newServiceName, setNewServiceName] = useState("");
-  const [isServiceDialogOpen, setIsServiceDialogOpen] = useState(false);
-
+  
 
   const handleLogout = () => {
     toast({
@@ -66,75 +64,8 @@ export default function PerfilPage() {
     })
   }
 
-  const handleSaveService = () => {
-    if (!newServiceName || !firestore) {
-        toast({
-            title: "Erro",
-            description: "Por favor, preencha o nome do serviço.",
-            variant: "destructive"
-        })
-        return;
-    };
-    
-    const servicesCollection = collection(firestore, 'services');
-    addDocumentNonBlocking(servicesCollection, {
-        name: newServiceName,
-        durationMinutes: 30, // Default value
-        price: 0 // Default value
-    });
-
-    toast({
-      title: "Serviço Salvo!",
-      description: `O serviço "${newServiceName}" foi adicionado com sucesso.`,
-    });
-    
-    setNewServiceName("");
-    setIsServiceDialogOpen(false);
-  };
-
   const menuItems = [
     { icon: User, text: "Editar Perfil", action: () => {} },
-    { 
-      icon: Briefcase, 
-      text: "Cadastro de Serviços", 
-      action: null,
-      dialog: (
-        <Dialog open={isServiceDialogOpen} onOpenChange={setIsServiceDialogOpen}>
-            <DialogTrigger asChild>
-                <button className="flex items-center w-full p-4 text-left hover:bg-accent rounded-lg transition-colors">
-                    <Briefcase className="h-5 w-5 mr-4 text-primary" />
-                    <span className="flex-1 font-medium">Cadastro de Serviços</span>
-                    <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                </button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2"><Briefcase size={20} /> Cadastrar Novo Serviço</DialogTitle>
-                    <DialogDescription>
-                        Adicione as informações do novo serviço que você deseja oferecer.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="service-name" className="text-right">
-                            Serviço
-                        </Label>
-                        <Input 
-                            id="service-name" 
-                            value={newServiceName}
-                            onChange={(e) => setNewServiceName(e.target.value)}
-                            className="col-span-3" 
-                            placeholder="Ex: Corte de Cabelo"
-                        />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button type="button" onClick={handleSaveService} disabled={!newServiceName}>Salvar</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-      )
-    },
     { icon: DollarSign, text: "Cadastro de Valores", action: () => {} },
     { icon: Clock, text: "Tempo de Serviço", action: () => {} },
     { icon: Users, text: "Cadastro de Funcionários", action: () => {} },
