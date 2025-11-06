@@ -82,7 +82,7 @@ export default function ControlePage() {
                         </div>
 
                        {appt.paymentStatus === 'Pago' && (
-                         <div className="flex-1 space-y-2">
+                         <div key={`${appt.id}-payment-method`} className="flex-1 space-y-2">
                             <label className="text-xs font-medium text-muted-foreground">Forma de Pagamento</label>
                             <Select
                                 value={appt.paymentMethod}
