@@ -16,6 +16,14 @@ export type Service = {
   price: number;
 };
 
+export type Client = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  avatar: string;
+};
+
 export const mockServices: Service[] = [
     { id: "1", name: "Mão", duration: 30, price: 25.00 },
     { id: "2", name: "Pé", duration: 30, price: 25.00 },
@@ -58,6 +66,37 @@ export const mockAppointments: Appointment[] = [
     avatar: "https://picsum.photos/seed/104/100/100",
     service: "Consulta Inicial",
     duration: "60 min",
+  },
+];
+
+export const mockClients: Client[] = [
+  {
+    id: "1",
+    name: "Ana Costa",
+    email: "ana.costa@example.com",
+    phone: "(11) 98765-4321",
+    avatar: "https://picsum.photos/seed/101/100/100",
+  },
+  {
+    id: "2",
+    name: "Carlos Souza",
+    email: "carlos.souza@example.com",
+    phone: "(21) 91234-5678",
+    avatar: "https://picsum.photos/seed/102/100/100",
+  },
+    {
+    id: "3",
+    name: "Beatriz Lima",
+    email: "beatriz.lima@example.com",
+    phone: "(31) 95555-4444",
+    avatar: "https://picsum.photos/seed/103/100/100",
+  },
+    {
+    id: "4",
+    name: "Daniel Alves",
+    email: "daniel.alves@example.com",
+    phone: "(41) 93333-2222",
+    avatar: "https://picsum.photos/seed/104/100/100",
   },
 ];
 

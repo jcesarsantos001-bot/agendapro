@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
-  CalendarPlus,
+  Users,
   Wallet,
   LayoutGrid,
   User,
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
-  { href: "/agendamento", label: "Agendar", icon: CalendarPlus },
+  { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/mural", label: "Mural", icon: LayoutGrid },
   { href: "/perfil", label: "Perfil", icon: User },

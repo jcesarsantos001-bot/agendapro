@@ -14,7 +14,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { generateTimeSlots, mockServices, Service } from "@/lib/placeholder-data";
-import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -96,6 +96,21 @@ export default function AgendamentoPage() {
                 </div>
             </div>
         )}
+
+        <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
+                <Users size={16} />
+                Selecione o Cliente
+            </label>
+            <Select>
+                <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione um cliente" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="new">Novo Cliente...</SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
