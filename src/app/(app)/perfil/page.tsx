@@ -35,7 +35,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useFirebase, addDocumentNonBlocking } from "@/firebase";
+import { useFirebase } from "@/firebase";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection } from "firebase/firestore";
 
 export default function PerfilPage() {
@@ -163,6 +164,8 @@ export default function PerfilPage() {
         </Dialog>
       )
     },
+    { icon: DollarSign, text: "Cadastro de Valores", action: () => {} },
+    { icon: Clock, text: "Tempo de Serviço", action: () => {} },
     { icon: Users, text: "Cadastro de Funcionários", action: () => {} },
   ];
 
