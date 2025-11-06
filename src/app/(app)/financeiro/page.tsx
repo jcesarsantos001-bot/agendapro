@@ -110,15 +110,13 @@ export default function FinanceiroPage() {
                 <Legend content={<ChartLegendContent />} />
                 <Bar
                   dataKey="received"
-                  stackId="a"
                   fill="var(--color-received)"
-                  radius={[4, 4, 0, 0]}
+                  radius={4}
                 />
                 <Bar
                   dataKey="pending"
-                  stackId="a"
                   fill="var(--color-pending)"
-                  radius={[4, 4, 0, 0]}
+                  radius={4}
                 />
               </BarChart>
             </ResponsiveContainer>
