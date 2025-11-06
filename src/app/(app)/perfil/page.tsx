@@ -164,9 +164,6 @@ export default function PerfilPage() {
       )
     },
     { icon: Users, text: "Cadastro de Funcionários", action: () => {} },
-    { icon: Bell, text: "Notificações", action: () => {} },
-    { icon: CreditCard, text: "Pagamentos", action: () => {} },
-    { icon: Shield, text: "Segurança", action: () => {} },
   ];
 
   const themes = [
@@ -267,4 +264,3 @@ export default function PerfilPage() {
   );
 }
 
-    
