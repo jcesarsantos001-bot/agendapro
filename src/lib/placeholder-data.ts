@@ -1,8 +1,9 @@
 
-import { subDays, formatISO } from "date-fns";
+import { subDays, formatISO, addDays } from "date-fns";
 
 export type Appointment = {
   id: string;
+  date: string; // ISO Date string
   time: string;
   title: string;
   client: string;
@@ -34,9 +35,14 @@ export type Transaction = {
     status: 'received' | 'pending';
 };
 
+const today = new Date();
+const yesterday = subDays(today, 1);
+const tomorrow = addDays(today, 1);
+
 export const mockAppointments: Appointment[] = [
   {
     id: "1",
+    date: formatISO(today, { representation: 'date' }),
     time: "09:00",
     title: "Reunião de Alinhamento",
     client: "Ana Costa",
@@ -46,6 +52,7 @@ export const mockAppointments: Appointment[] = [
   },
   {
     id: "2",
+    date: formatISO(today, { representation: 'date' }),
     time: "10:30",
     title: "Sessão de Terapia",
     client: "Carlos Souza",
@@ -55,6 +62,7 @@ export const mockAppointments: Appointment[] = [
   },
   {
     id: "3",
+    date: formatISO(yesterday, { representation: 'date' }),
     time: "14:00",
     title: "Consulta de Rotina",
     client: "Beatriz Lima",
@@ -64,12 +72,23 @@ export const mockAppointments: Appointment[] = [
   },
   {
     id: "4",
+    date: formatISO(tomorrow, { representation: 'date' }),
     time: "16:00",
     title: "Primeira Consulta",
     client: "Daniel Alves",
     avatar: "https://picsum.photos/seed/104/100/100",
     service: "Consulta Inicial",
     duration: "60 min",
+  },
+    {
+    id: "5",
+    date: formatISO(today, { representation: 'date' }),
+    time: "15:00",
+    title: "Retorno",
+    client: "Fernanda Dias",
+    avatar: "https://picsum.photos/seed/105/100/100",
+    service: "Acompanhamento",
+    duration: "30 min",
   },
 ];
 
@@ -161,23 +180,23 @@ export const dailyFinancials = [
 ];
 
 
-const now = new Date();
+const now_iso = new Date();
 export const mockTransactions: Transaction[] = [
     // Today's transactions
-    { id: "t1", date: formatISO(now), amount: 75, description: "Serviço X", status: 'received' },
-    { id: "t2", date: formatISO(now), amount: 50, description: "Serviço Y", status: 'received' },
+    { id: "t1", date: formatISO(now_iso), amount: 75, description: "Serviço X", status: 'received' },
+    { id: "t2", date: formatISO(now_iso), amount: 50, description: "Serviço Y", status: 'received' },
     // Yesterday's transactions
-    { id: "t3", date: formatISO(subDays(now, 1)), amount: 120, description: "Serviço Z", status: 'received' },
+    { id: "t3", date: formatISO(subDays(now_iso, 1)), amount: 120, description: "Serviço Z", status: 'received' },
     // This week's transactions
-    { id: "t4", date: formatISO(subDays(now, 3)), amount: 200, description: "Serviço A", status: 'received' },
-    { id: "t5", date: formatISO(subDays(now, 4)), amount: 30, description: "Serviço B", status: 'pending' },
+    { id: "t4", date: formatISO(subDays(now_iso, 3)), amount: 200, description: "Serviço A", status: 'received' },
+    { id: "t5", date: formatISO(subDays(now_iso, 4)), amount: 30, description: "Serviço B", status: 'pending' },
     // Last week's transactions
-    { id: "t6", date: formatISO(subDays(now, 8)), amount: 150, description: "Serviço C", status: 'received' },
+    { id: "t6", date: formatISO(subDays(now_iso, 8)), amount: 150, description: "Serviço C", status: 'received' },
     // This month's transactions
-    { id: "t7", date: formatISO(subDays(now, 15)), amount: 500, description: "Serviço D", status: 'received' },
-    { id: "t8", date: formatISO(subDays(now, 20)), amount: 250, description: "Serviço E", status: 'pending' },
+    { id: "t7", date: formatISO(subDays(now_iso, 15)), amount: 500, description: "Serviço D", status: 'received' },
+    { id: "t8", date: formatISO(subDays(now_iso, 20)), amount: 250, description: "Serviço E", status: 'pending' },
     // Last month's transactions
-    { id: "t9", date: formatISO(subDays(now, 40)), amount: 1000, description: "Serviço F", status: 'received' },
+    { id: "t9", date: formatISO(subDays(now_iso, 40)), amount: 1000, description: "Serviço F", status: 'received' },
 ];
 
 const pad = (num: number) => num.toString().padStart(2, '0');

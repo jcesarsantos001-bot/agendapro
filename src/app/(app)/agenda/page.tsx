@@ -1,22 +1,39 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Calendar } from "@/components/ui/calendar";
 import { mockAppointments } from "@/lib/placeholder-data";
-import { format } from "date-fns";
+import { format, formatISO, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Clock, Plus, User } from "lucide-react";
+import { Clock, Plus, User, Calendar as CalendarIcon } from "lucide-react";
 import Link from 'next/link';
 
 export default function AgendaPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
 
-  const todaysAppointments = mockAppointments;
+  const selectedDateString = useMemo(() => {
+    if (!date) return null;
+    return formatISO(date, { representation: 'date' });
+  }, [date]);
+
+  const filteredAppointments = useMemo(() => {
+    if (!selectedDateString) return [];
+    return mockAppointments.filter(appt => appt.date === selectedDateString);
+  }, [selectedDateString]);
+
+  const getDayGreeting = () => {
+    if (!date) return 'Selecione uma data';
+    const today = new Date();
+    if (format(today, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')) {
+        return 'Hoje';
+    }
+    return format(date, "eeee, d 'de' MMMM", { locale: ptBR });
+  }
 
   return (
     <div className="p-4 md:p-6">
@@ -24,7 +41,7 @@ export default function AgendaPage() {
         <div className="flex justify-between items-center">
           <div>
             <p className="text-sm text-muted-foreground">
-              {date ? format(date, "eeee, d 'de' MMMM", { locale: ptBR }) : 'Selecione uma data'}
+              {getDayGreeting()}
             </p>
             <h1 className="text-3xl font-bold tracking-tight">Sua Agenda</h1>
           </div>
@@ -58,12 +75,13 @@ export default function AgendaPage() {
       </Card>
 
       <section>
-        <h2 className="text-lg font-semibold mb-4 text-primary">
-          Agendamentos
+        <h2 className="text-lg font-semibold mb-4 text-primary flex items-center gap-2">
+          <CalendarIcon size={20} />
+          Agendamentos de {date ? format(date, "d 'de' MMMM", { locale: ptBR }) : '...'}
         </h2>
         <div className="space-y-4">
-          {todaysAppointments.length > 0 ? (
-            todaysAppointments.map((appt, index) => (
+          {filteredAppointments.length > 0 ? (
+            filteredAppointments.map((appt) => (
               <Card key={appt.id} className="overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-4 flex items-start gap-4">
                   <div className="flex flex-col items-center">
@@ -94,7 +112,7 @@ export default function AgendaPage() {
             ))
           ) : (
             <div className="text-center py-10 border-2 border-dashed rounded-lg">
-              <p className="text-muted-foreground">Nenhum agendamento para hoje.</p>
+              <p className="text-muted-foreground">Nenhum agendamento para este dia.</p>
               <Button asChild variant="link" className="mt-2">
                 <Link href="/agendamento">Agendar um novo compromisso</Link>
               </Button>
