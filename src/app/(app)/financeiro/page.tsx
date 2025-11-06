@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { financialStats, monthlyRevenue } from "@/lib/placeholder-data";
+import { financialStats, monthlyFinancials } from "@/lib/placeholder-data";
 import { DollarSign, Goal, Hourglass } from "lucide-react";
 
 import {
@@ -12,14 +12,19 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  Legend,
 } from "recharts";
-import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 
 export default function FinanceiroPage() {
   const chartConfig = {
-    total: {
-      label: "Receita",
-      color: "hsl(var(--primary))",
+    received: {
+      label: "Recebido",
+      color: "hsl(var(--chart-received))",
+    },
+    pending: {
+      label: "Pendente",
+      color: "hsl(var(--chart-pending))",
     },
   };
 
@@ -72,12 +77,12 @@ export default function FinanceiroPage() {
       
       <Card>
         <CardHeader>
-          <CardTitle>Receita nos Últimos Meses</CardTitle>
+          <CardTitle>Receita e Pendências nos Últimos Meses</CardTitle>
         </CardHeader>
         <CardContent>
           <ChartContainer config={chartConfig} className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyRevenue} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+              <BarChart data={monthlyFinancials} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
                 <XAxis
                   dataKey="month"
                   stroke="#888888"
@@ -95,13 +100,21 @@ export default function FinanceiroPage() {
                 <Tooltip
                   cursor={false}
                   content={<ChartTooltipContent 
-                    formatter={(value, name) => [`R$ ${value.toLocaleString('pt-BR')}`, 'Receita']}
+                    formatter={(value, name) => [`R$ ${Number(value).toLocaleString('pt-BR')}`, chartConfig[name as keyof typeof chartConfig].label]}
                     labelFormatter={(label) => label}
                   />}
                 />
+                <Legend content={<ChartLegendContent />} />
                 <Bar
-                  dataKey="total"
-                  fill="var(--color-total)"
+                  dataKey="received"
+                  stackId="a"
+                  fill="var(--color-received)"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="pending"
+                  stackId="a"
+                  fill="var(--color-pending)"
                   radius={[4, 4, 0, 0]}
                 />
               </BarChart>

@@ -85,13 +85,13 @@ export const financialStats = {
   progress: 85,
 };
 
-export const monthlyRevenue = [
-  { month: "Jan", total: Math.floor(Math.random() * 5000) + 2000 },
-  { month: "Fev", total: Math.floor(Math.random() * 5000) + 2000 },
-  { month: "Mar", total: Math.floor(Math.random() * 5000) + 2000 },
-  { month: "Abr", total: Math.floor(Math.random() * 5000) + 2000 },
-  { month: "Mai", total: Math.floor(Math.random() * 5000) + 2000 },
-  { month: "Jun", total: 8500 },
+export const monthlyFinancials = [
+  { month: "Jan", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
+  { month: "Fev", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
+  { month: "Mar", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
+  { month: "Abr", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
+  { month: "Mai", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
+  { month: "Jun", received: 8500, pending: 1200 },
 ];
 
 const pad = (num: number) => num.toString().padStart(2, '0');
@@ -115,7 +115,7 @@ export const generateTimeSlots = (duration: 30 | 60) => {
       }
       
       if(endHour < 12 || (endHour === 12 && endMinutes === 0)) {
-         slots.push(`${pad(startHour)}:${pad(startMinutes)} - ${pad(endHour)}:${pad(endMinutes)}`);
+         slots.push(`${pad(startHour)}:${pad(startMinutes)}`);
       }
     }
   }
@@ -137,7 +137,7 @@ export const generateTimeSlots = (duration: 30 | 60) => {
       }
 
       if(endHour < 17 || (endHour === 17 && endMinutes === 0)) {
-         slots.push(`${pad(startHour)}:${pad(startMinutes)} - ${pad(endHour)}:${pad(endMinutes)}`);
+         slots.push(`${pad(startHour)}:${pad(startMinutes)}`);
       }
     }
   }
