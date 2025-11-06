@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -12,17 +13,25 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { generateTimeSlots } from "@/lib/placeholder-data";
-import { Calendar as CalendarIcon, Clock, FileText, Hourglass } from "lucide-react";
+import { generateTimeSlots, mockServices, Service } from "@/lib/placeholder-data";
+import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [duration, setDuration] = useState(30);
+  const [selectedService, setSelectedService] = useState<Service | undefined>(mockServices[0]);
   const { toast } = useToast();
 
-  const timeSlots = useMemo(() => generateTimeSlots(duration), [duration]);
+  const timeSlots = useMemo(() => {
+    if (!selectedService) return [];
+    return generateTimeSlots(selectedService.duration as 30 | 60);
+  }, [selectedService]);
+
+  const handleServiceChange = (serviceId: string) => {
+    const service = mockServices.find(s => s.id === serviceId);
+    setSelectedService(service);
+  };
 
   const handleSchedule = () => {
     toast({
@@ -61,26 +70,39 @@ export default function AgendamentoPage() {
         
         <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
-                <Hourglass size={16} />
-                Duração do Atendimento
+                <Tag size={16} />
+                Tipo de Atendimento
             </label>
-            <Select onValueChange={(value) => setDuration(parseInt(value))} defaultValue={duration.toString()}>
+            <Select onValueChange={handleServiceChange} defaultValue={selectedService?.id}>
                 <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecione a duração" />
+                    <SelectValue placeholder="Selecione o serviço" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="30">30 minutos</SelectItem>
-                    <SelectItem value="60">1 hora</SelectItem>
+                    {mockServices.map(service => (
+                        <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>
+                    ))}
                 </SelectContent>
             </Select>
         </div>
+
+        {selectedService && (
+            <div className="flex justify-between items-center text-sm text-muted-foreground bg-accent/50 p-3 rounded-lg">
+                <div className="flex items-center gap-2">
+                    <Hourglass size={14}/>
+                    <span>Duração: <strong>{selectedService.duration} min</strong></span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Valor: <strong>R$ {selectedService.price.toFixed(2)}</strong></span>
+                </div>
+            </div>
+        )}
 
         <div className="space-y-2">
           <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
             <Clock size={16} />
             Escolha o Horário
           </label>
-          <Select>
+          <Select disabled={!selectedService}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Selecione um horário" />
             </SelectTrigger>

@@ -1,3 +1,4 @@
+
 export type Appointment = {
   id: string;
   time: string;
@@ -8,6 +9,19 @@ export type Appointment = {
   duration: string;
 };
 
+export type Service = {
+  id: string;
+  name: string;
+  duration: number;
+  price: number;
+};
+
+export const mockServices: Service[] = [
+    { id: "1", name: "Consulta Inicial", duration: 60, price: 150.00 },
+    { id: "2", name: "Sessão de Acompanhamento", duration: 30, price: 100.00 },
+    { id: "3", name: "Terapia de Casal", duration: 60, price: 200.00 },
+];
+
 export const mockAppointments: Appointment[] = [
   {
     id: "1",
@@ -16,7 +30,7 @@ export const mockAppointments: Appointment[] = [
     client: "Ana Costa",
     avatar: "https://picsum.photos/seed/101/100/100",
     service: "Consulta Inicial",
-    duration: "45 min",
+    duration: "60 min",
   },
   {
     id: "2",
@@ -25,7 +39,7 @@ export const mockAppointments: Appointment[] = [
     client: "Carlos Souza",
     avatar: "https://picsum.photos/seed/102/100/100",
     service: "Terapia de Casal",
-    duration: "1h",
+    duration: "60 min",
   },
   {
     id: "3",
@@ -43,7 +57,7 @@ export const mockAppointments: Appointment[] = [
     client: "Daniel Alves",
     avatar: "https://picsum.photos/seed/104/100/100",
     service: "Consulta Inicial",
-    duration: "1h",
+    duration: "60 min",
   },
 ];
 
