@@ -10,13 +10,14 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Menu, User, Briefcase, LogOut, ChevronRight, Wallet } from 'lucide-react';
+import { Menu, User, Briefcase, LogOut, ChevronRight, Wallet, Shield } from 'lucide-react';
 import { Waves } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useAuth } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Separator } from './ui/separator';
 
 export function SideMenu() {
   const { user } = useUser();
@@ -24,6 +25,17 @@ export function SideMenu() {
   const { toast } = useToast();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      user.getIdTokenResult().then((idTokenResult) => {
+        setIsAdmin(!!idTokenResult.claims.admin);
+      });
+    } else {
+        setIsAdmin(false);
+    }
+  }, [user]);
 
   const handleLogout = async () => {
     if (auth) {
@@ -41,6 +53,10 @@ export function SideMenu() {
     { icon: User, text: 'Meu Perfil', href: '/perfil' },
     { icon: Briefcase, text: 'Cadastro de Serviços', href: '/servicos' },
     { icon: Wallet, text: 'Controle de Pagamentos', href: '/controle' },
+  ];
+
+  const adminMenuItems = [
+    { icon: Shield, text: 'Organizações', href: '/admin/organizations' },
   ];
 
   return (
@@ -96,6 +112,28 @@ export function SideMenu() {
                   </li>
                 ))}
               </ul>
+
+              {isAdmin && (
+                <>
+                  <Separator className="my-2" />
+                  <p className="px-3 text-xs font-semibold text-muted-foreground uppercase">Admin</p>
+                  <ul className="flex flex-col gap-1">
+                    {adminMenuItems.map((item, index) => (
+                      <li key={index}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setOpen(false)}
+                          className="flex items-center w-full p-3 text-left hover:bg-accent rounded-lg transition-colors"
+                        >
+                          <item.icon className="h-5 w-5 mr-4 text-primary" />
+                          <span className="flex-1 font-medium">{item.text}</span>
+                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
 
               <Button
                 variant="destructive"

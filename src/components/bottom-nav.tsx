@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -17,7 +18,7 @@ const navItems = [
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/funcionarios", label: "Equipe", icon: Briefcase },
-  { href: "/financeiro", label: "Financeiro", icon: PieChart },
+  { href: "/servicos", label: "Serviços", icon: Wallet },
 ];
 
 export default function BottomNav() {
