@@ -108,11 +108,7 @@ export default function ControlePage() {
     
   const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
     setAppointments(prev => prev.map(appt => 
-        appt.id === id ? { 
-            ...appt, 
-            paymentStatus: status,
-            paymentMethod: status === 'Pendente' ? 'Nenhum' : (appt.paymentMethod === 'Nenhum' ? 'Pix' : appt.paymentMethod),
-        } : appt
+        appt.id === id ? { ...appt, paymentStatus: status } : appt
     ));
   };
     
