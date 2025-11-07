@@ -90,7 +90,7 @@ export default function FinanceiroPage() {
 
     return [
       { method: 'Pix', value: totals.pix, fill: 'var(--color-pix)' },
-      { method: 'Dinheiro', value: totals.dinheiro, fill: 'var(--color-dinheiro)' },
+      { method: 'Papel', value: totals.dinheiro, fill: 'var(--color-dinheiro)' },
       { method: 'Cartão', value: totals.cartao, fill: 'var(--color-cartao)' },
     ].filter(item => item.value > 0);
   }, []);
@@ -132,8 +132,8 @@ export default function FinanceiroPage() {
   
   const pieChartConfig = {
     pix: { label: 'Pix', color: 'hsl(var(--chart-pix))' },
-    dinheiro: { label: 'Dinheiro', color: 'hsl(var(--chart-dinheiro))' },
-    cartao: { label: 'Cartão', color: 'hsl(var(--chart-cartao))' },
+    papel: { label: 'Papel', color: 'hsl(var(--chart-dinheiro))' },
+    cartão: { label: 'Cartão', color: 'hsl(var(--chart-cartao))' },
   };
 
   const chartData = useMemo(() => {
