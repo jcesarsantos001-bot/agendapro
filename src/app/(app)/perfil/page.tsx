@@ -43,10 +43,10 @@ export default function PerfilPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   useEffect(() => {
-    // Load theme from local storage on mount
+    // Load theme from local storage on mount and apply it.
     const savedTheme = localStorage.getItem('app-theme') || 'purple';
     setActiveTheme(savedTheme);
-    // document.body.className is managed by the script in RootLayout
+    document.body.className = `theme-${savedTheme} font-body antialiased`;
 
     if (userProfile?.monthlyGoal !== undefined) {
       setMonthlyGoal(userProfile.monthlyGoal.toString());

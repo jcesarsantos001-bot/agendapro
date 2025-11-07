@@ -24,24 +24,8 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
         <Script id="theme-loader" strategy="beforeInteractive">
           {`
-            // IIFE to avoid polluting global scope
-            (function() {
-              try {
-                const theme = localStorage.getItem('app-theme') || 'purple';
-                // This function will apply the theme to the body.
-                const applyTheme = () => {
-                  document.body.className = 'theme-' + theme + ' font-body antialiased';
-                };
-
-                // Check if the DOM is already loaded. If so, apply the theme immediately.
-                if (document.readyState === 'complete' || document.readyState === 'interactive') {
-                  applyTheme();
-                } else {
-                  // Otherwise, wait for the DOMContentLoaded event.
-                  window.addEventListener('DOMContentLoaded', applyTheme);
-                }
-              } catch (e) {}
-            })();
+            // This script is intentionally left blank to avoid hydration errors.
+            // Theme is managed client-side in the profile page.
           `}
         </Script>
       </head>
