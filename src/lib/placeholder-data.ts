@@ -206,23 +206,23 @@ export const dailyFinancials = [
 ];
 
 
-const now_iso = new Date();
+const staticDate = parseISOString(baseDate);
 export const mockTransactions: Transaction[] = [
     // Today's transactions
-    { id: "t1", date: formatISO(now_iso), amount: 75, description: "Serviço X", status: 'received' },
-    { id: "t2", date: formatISO(now_iso), amount: 50, description: "Serviço Y", status: 'received' },
+    { id: "t1", date: formatISO(staticDate), amount: 75, description: "Serviço X", status: 'received' },
+    { id: "t2", date: formatISO(staticDate), amount: 50, description: "Serviço Y", status: 'received' },
     // Yesterday's transactions
-    { id: "t3", date: formatISO(subDays(now_iso, 1)), amount: 120, description: "Serviço Z", status: 'received' },
+    { id: "t3", date: formatISO(subDays(staticDate, 1)), amount: 120, description: "Serviço Z", status: 'received' },
     // This week's transactions
-    { id: "t4", date: formatISO(subDays(now_iso, 3)), amount: 200, description: "Serviço A", status: 'received' },
-    { id: "t5", date: formatISO(subDays(now_iso, 4)), amount: 30, description: "Serviço B", status: 'pending' },
+    { id: "t4", date: formatISO(subDays(staticDate, 3)), amount: 200, description: "Serviço A", status: 'received' },
+    { id: "t5", date: formatISO(subDays(staticDate, 4)), amount: 30, description: "Serviço B", status: 'pending' },
     // Last week's transactions
-    { id: "t6", date: formatISO(subDays(now_iso, 8)), amount: 150, description: "Serviço C", status: 'received' },
+    { id: "t6", date: formatISO(subDays(staticDate, 8)), amount: 150, description: "Serviço C", status: 'received' },
     // This month's transactions
-    { id: "t7", date: formatISO(subDays(now_iso, 15)), amount: 500, description: "Serviço D", status: 'received' },
-    { id: "t8", date: formatISO(subDays(now_iso, 20)), amount: 250, description: "Serviço E", status: 'pending' },
+    { id: "t7", date: formatISO(subDays(staticDate, 15)), amount: 500, description: "Serviço D", status: 'received' },
+    { id: "t8", date: formatISO(subDays(staticDate, 20)), amount: 250, description: "Serviço E", status: 'pending' },
     // Last month's transactions
-    { id: "t9", date: formatISO(subDays(now_iso, 40)), amount: 1000, description: "Serviço F", status: 'received' },
+    { id: "t9", date: formatISO(subDays(staticDate, 40)), amount: 1000, description: "Serviço F", status: 'received' },
 ];
 
 const pad = (num: number) => num.toString().padStart(2, '0');
