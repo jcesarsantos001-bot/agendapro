@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AgendaPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
@@ -45,6 +46,34 @@ export default function AgendaPage() {
     if (!date) return "Carregando...";
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
+
+  if (!date) {
+    return (
+      <div className="p-4 md:p-6">
+        <header className="mb-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <Skeleton className="h-5 w-48 mb-2" />
+              <Skeleton className="h-9 w-64" />
+            </div>
+            <Skeleton className="h-12 w-12 rounded-full" />
+          </div>
+        </header>
+        <Card className="mb-6">
+          <CardContent className="p-0">
+             <Skeleton className="w-full h-[320px]" />
+          </CardContent>
+        </Card>
+        <section>
+          <Skeleton className="h-7 w-48 mb-4" />
+          <div className="space-y-4">
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 md:p-6">

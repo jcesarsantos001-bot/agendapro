@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Calendar } from '@/components/ui/calendar';
 import { formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type EnrichedAppointment = AppointmentType & { client?: string };
 
@@ -36,7 +37,7 @@ export default function ControlePage() {
   const filteredAppointments = useMemo(() => {
     // If date is not set yet (on server or initial client render), show all appointments to prevent mismatch.
     if (!date) {
-      return allAppointments.filter(appt => selectedClientId === 'all' || appt.clientId === selectedClientId);
+      return allAppointments;
     }
     return allAppointments.filter(appt => {
       const isClientMatch = selectedClientId === 'all' || appt.clientId === selectedClientId;
@@ -44,6 +45,31 @@ export default function ControlePage() {
       return isClientMatch && isDateMatch;
     });
   }, [selectedClientId, selectedDateString, date]);
+  
+  if (!date) {
+    return (
+      <div className="p-4 md:p-6">
+        <header className="mb-6 space-y-4">
+          <div>
+            <Skeleton className="h-9 w-3/4 mb-2" />
+            <Skeleton className="h-5 w-1/2" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Skeleton className="h-10 w-full" />
+          </div>
+          <Card>
+            <CardContent className="p-0 flex justify-center">
+              <Skeleton className="w-full h-[320px]" />
+            </CardContent>
+          </Card>
+        </header>
+         <div className="space-y-4">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+         </div>
+      </div>
+    )
+  }
 
 
   return (

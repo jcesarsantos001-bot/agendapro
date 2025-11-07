@@ -62,6 +62,31 @@ export default function AgendamentoPage() {
       variant: "default",
     });
   };
+  
+  if (!date) {
+    return (
+      <div className="p-4 md:p-6 space-y-6">
+        <header className="mb-6">
+            <Skeleton className="h-9 w-3/4 mb-2" />
+            <Skeleton className="h-5 w-1/2" />
+        </header>
+         <div className="space-y-6">
+            <div className="space-y-2">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-[320px] w-full rounded-lg" />
+            </div>
+            <div className="space-y-2">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-10 w-full rounded-md" />
+            </div>
+            <div className="space-y-2">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-10 w-full rounded-md" />
+            </div>
+         </div>
+      </div>
+    )
+  }
 
   return (
     <div className="p-4 md:p-6">
@@ -79,20 +104,14 @@ export default function AgendamentoPage() {
             Selecione a Data
           </label>
           <div className="flex justify-center rounded-lg border">
-            {date === undefined ? (
-                <div className="p-3 flex items-center justify-center w-full h-[300px]">
-                    <Skeleton className="w-full h-full" />
-                </div>
-            ) : (
-                <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={setDate}
-                    className="p-0"
-                    locale={ptBR}
-                    disabled={(day) => day < new Date(new Date().setDate(new Date().getDate() - 1))}
-                />
-            )}
+            <Calendar
+                mode="single"
+                selected={date}
+                onSelect={setDate}
+                className="p-0"
+                locale={ptBR}
+                disabled={(day) => day < new Date(new Date().setDate(new Date().getDate() - 1))}
+            />
           </div>
         </div>
         
