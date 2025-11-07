@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Appointment as AppointmentType, Client, Service } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { format, formatISO, parseISO, startOfMonth, endOfMonth } from 'date-fns';
+import { format, formatISO, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
@@ -28,23 +28,19 @@ export default function ControlePage() {
     setIsLoading(false);
   }, []);
 
-  const monthInterval = useMemo(() => {
+  const selectedDateString = useMemo(() => {
     if (!date) return null;
-    return {
-      start: formatISO(startOfMonth(date), { representation: 'date' }),
-      end: formatISO(endOfMonth(date), { representation: 'date' }),
-    };
+    return formatISO(date, { representation: 'date' });
   }, [date]);
 
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !monthInterval) return null;
+    if (!firestore || !user ) return null;
     
+    // Query all appointments for the user
     return query(
         collection(firestore, `users/${user.uid}/appointments`),
-        where('date', '>=', monthInterval.start),
-        where('date', '<=', monthInterval.end)
     );
-  }, [firestore, user, monthInterval]);
+  }, [firestore, user]);
 
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<AppointmentType>(appointmentsQuery);
 
@@ -76,21 +72,17 @@ export default function ControlePage() {
   };
   
   const filteredAppointments = useMemo(() => {
-    if (!appointments || !clients || !services) return [];
-
-    const isClientSpecificFilter = selectedClientId !== 'all';
-    const isDailyFilter = !isClientSpecificFilter;
+    if (!appointments || !clients || !services || !selectedDateString) return [];
 
     return appointments.filter(appt => {
-        const isClientMatch = isClientSpecificFilter ? appt.clientId === selectedClientId : true;
-        if (!isClientMatch) return false;
+        const isDateMatch = appt.date === selectedDateString;
+        if (!isDateMatch) return false;
 
-        if (isDailyFilter && date) {
-            const selectedDateString = formatISO(date, { representation: 'date' });
-            return appt.date === selectedDateString;
+        if (selectedClientId !== 'all') {
+            return appt.clientId === selectedClientId;
         }
 
-        return true; // If client-specific, we already filtered by month in the query
+        return true;
     }).map(appt => {
       const client = clients.find(c => c.id === appt.clientId);
       const service = services.find(s => s.id === appt.serviceId);
@@ -99,8 +91,8 @@ export default function ControlePage() {
         clientName: client?.name || 'Cliente desconhecido',
         serviceName: service?.name || 'Serviço desconhecido',
       };
-    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.time.localeCompare(a.time));
-  }, [selectedClientId, date, appointments, clients, services]);
+    }).sort((a, b) => b.time.localeCompare(a.time));
+  }, [selectedClientId, selectedDateString, appointments, clients, services]);
   
   if (isLoading || isLoadingAppointments || isLoadingClients || isLoadingServices) {
     return (
