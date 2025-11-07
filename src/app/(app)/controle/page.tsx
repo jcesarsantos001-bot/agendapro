@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -11,8 +12,9 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { mockAppointments } from '@/lib/placeholder-data';
+import { mockAppointments, mockClients } from '@/lib/placeholder-data';
 import type { Appointment } from "@/lib/placeholder-data";
+import { Users } from 'lucide-react';
 
 type PaymentStatus = "Pago" | "Pendente";
 type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
@@ -75,7 +77,7 @@ function AppointmentPaymentCard({
               <SelectItem value="Pix">Pix</SelectItem>
               <SelectItem value="Dinheiro">Dinheiro</SelectItem>
               <SelectItem value="Cartão">Cartão</SelectItem>
-              {!isPaid && <SelectItem value="Nenhum" disabled>Nenhum</SelectItem>}
+              <SelectItem value="Nenhum" disabled>Nenhum</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -87,14 +89,13 @@ function AppointmentPaymentCard({
 
 export default function ControlePage() {
   const [appointments, setAppointments] = useState<Appointment[]>(mockAppointments);
+  const [selectedClientId, setSelectedClientId] = useState<string | 'all'>('all');
     
   const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
     setAppointments(prev => prev.map(appt => 
         appt.id === id ? { 
             ...appt, 
             paymentStatus: status,
-            // If status is "Pendente", force method to "Nenhum".
-            // If changing to "Pago", set a default method if it was "Nenhum".
             paymentMethod: status === 'Pendente' ? 'Nenhum' : (appt.paymentMethod === 'Nenhum' ? 'Pix' : appt.paymentMethod),
         } : appt
     ));
@@ -106,18 +107,44 @@ export default function ControlePage() {
     ));
   };
 
+  const filteredAppointments = useMemo(() => {
+    if (selectedClientId === 'all') {
+      return appointments;
+    }
+    return appointments.filter(appt => appt.clientId === selectedClientId);
+  }, [appointments, selectedClientId]);
+
   return (
     <div className="p-4 md:p-6">
-      <header className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight">Controle de Pagamentos</h1>
-        <p className="text-muted-foreground">
-          Gerencie o status de pagamento dos seus atendimentos.
-        </p>
+      <header className="mb-6 space-y-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Controle de Pagamentos</h1>
+          <p className="text-muted-foreground">
+            Gerencie o status de pagamento dos seus atendimentos.
+          </p>
+        </div>
+        <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
+                <Users size={16} />
+                Filtrar por Cliente
+            </label>
+            <Select onValueChange={setSelectedClientId} value={selectedClientId}>
+                <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione um cliente para filtrar" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Todos os Clientes</SelectItem>
+                    {mockClients.map(client => (
+                        <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
       </header>
 
       <div className="space-y-4">
-        {appointments.length > 0 ? (
-            appointments.map((appt) => (
+        {filteredAppointments.length > 0 ? (
+            filteredAppointments.map((appt) => (
               <AppointmentPaymentCard
                 key={appt.id}
                 appointment={appt}
@@ -127,7 +154,7 @@ export default function ControlePage() {
             ))
         ) : (
           <div className="text-center py-10 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground">Nenhum atendimento encontrado.</p>
+            <p className="text-muted-foreground">Nenhum atendimento encontrado para este cliente.</p>
           </div>
         )}
       </div>
