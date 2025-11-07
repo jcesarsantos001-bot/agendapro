@@ -103,7 +103,6 @@ export default function ControlePage() {
         return { ...appt, client: client?.name || 'Cliente desconhecido' };
     });
     setAppointments(allAppointments);
-    // Removemos a inicialização da data para permitir que o usuário escolha
   }, []);
     
   const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
