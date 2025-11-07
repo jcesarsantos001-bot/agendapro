@@ -34,13 +34,17 @@ export default function ControlePage() {
   }, [date]);
 
   const filteredAppointments = useMemo(() => {
-    if (!date) return []; // Retorna um array vazio se a data não estiver definida.
+    // If date is not set yet (on server or initial client render), show all appointments to prevent mismatch.
+    if (!date) {
+      return allAppointments.filter(appt => selectedClientId === 'all' || appt.clientId === selectedClientId);
+    }
     return allAppointments.filter(appt => {
       const isClientMatch = selectedClientId === 'all' || appt.clientId === selectedClientId;
       const isDateMatch = !selectedDateString || appt.date === selectedDateString;
       return isClientMatch && isDateMatch;
     });
   }, [selectedClientId, selectedDateString, date]);
+
 
   return (
     <div className="p-4 md:p-6">
