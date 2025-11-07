@@ -40,40 +40,11 @@ export default function FinanceiroPage() {
     // This effect runs only on the client, after hydration
     setCurrentDate(new Date());
 
-    const generateRandomData = () => {
-      return {
-        daily: [
-            { hour: "08:00", received: 0, pending: 0 },
-            { hour: "09:00", received: 75, pending: 0 },
-            { hour: "10:00", received: 50, pending: 50 },
-            { hour: "11:00", received: 0, pending: 0 },
-            { hour: "12:00", received: 0, pending: 0 },
-            { hour: "13:00", received: 0, pending: 0 },
-            { hour: "14:00", received: 120, pending: 30 },
-            { hour: "15:00", received: 0, pending: 0 },
-            { hour: "16:00", received: 200, pending: 0 },
-            { hour: "17:00", received: 0, pending: 0 },
-        ],
-        weekly: [
-            { day: "Dom", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-            { day: "Seg", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-            { day: "Ter", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-            { day: "Qua", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-            { day: "Qui", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-            { day: "Sex", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-            { day: "Sáb", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-        ],
-        monthly: [
-            { month: "Jan", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-            { month: "Fev", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-            { month: "Mar", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-            { month: "Abr", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-            { month: "Mai", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-            { month: "Jun", received: 8500, pending: 1200 },
-        ]
-      };
-    };
-    setClientData(generateRandomData());
+    setClientData({
+        daily: initialDaily,
+        weekly: initialWeekly,
+        monthly: initialMonthly,
+    });
   }, []);
 
   const timeInterval = useMemo(() => {
