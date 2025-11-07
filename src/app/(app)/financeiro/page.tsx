@@ -93,63 +93,58 @@ export default function FinanceiroPage() {
   }, [timeInterval, currentDate, appointments, services]);
 
   const barChartConfig = {
-    received: {
-      label: "Recebido",
-      color: "hsl(var(--chart-received))",
-    },
-    pending: {
-      label: "Pendente",
-      color: "hsl(var(--chart-pending))",
-    },
+    pix: { label: "Pix", color: "hsl(var(--chart-pix))" },
+    dinheiro: { label: "Dinheiro", color: "hsl(var(--chart-dinheiro))" },
+    cartao: { label: "Cartão", color: "hsl(var(--chart-cartao))" },
+    pending: { label: "Pendente", color: "hsl(var(--chart-pending))" },
   };
   
   const chartData = useMemo(() => {
-    if (!appointments || !services) return [];
-    
-    let data: any[] = [];
-    let received = 0;
-    let pending = 0;
+    if (!appointments || !services || !currentDate) return [];
 
-    appointments.forEach(appt => {
+    const filteredAppointments = appointments.filter(appt => 
+        isWithinInterval(parseISO(appt.date), timeInterval)
+    );
+
+    const data = {
+        pix: 0,
+        dinheiro: 0,
+        cartao: 0,
+        pending: 0,
+    };
+
+    filteredAppointments.forEach(appt => {
         const service = services.find(s => s.id === appt.serviceId);
         if (service) {
             if (appt.paymentStatus === 'Pago') {
-                received += service.price;
+                switch(appt.paymentMethod) {
+                    case 'Pix':
+                        data.pix += service.price;
+                        break;
+                    case 'Dinheiro':
+                        data.dinheiro += service.price;
+                        break;
+                    case 'Cartão':
+                        data.cartao += service.price;
+                        break;
+                }
             } else {
-                pending += service.price;
+                data.pending += service.price;
             }
         }
     });
 
-    if (revenuePeriod === 'month') {
-       data = [
-          { month: "Este Mês", received, pending },
-       ];
-    } else if (revenuePeriod === 'week') {
-        data = [
-            { day: "Esta Semana", received, pending },
-        ];
-    } else {
-        data = [
-            { hour: "Hoje", received, pending },
-        ];
-    }
-
-    return data;
-
-  }, [revenuePeriod, appointments, services]);
-
-  const xAxisDataKey = useMemo(() => {
+    let dataKey;
     switch (revenuePeriod) {
-      case 'day':
-        return 'hour';
-      case 'week':
-        return 'day';
-      case 'month':
-      default:
-        return 'month';
+        case 'day': dataKey = 'Hoje'; break;
+        case 'week': dataKey = 'Esta Semana'; break;
+        case 'month': dataKey = 'Este Mês'; break;
     }
-  }, [revenuePeriod]);
+
+    return [{ name: dataKey, ...data }];
+
+  }, [revenuePeriod, timeInterval, currentDate, appointments, services]);
+
 
   const getRevenueTitle = () => {
     switch (revenuePeriod) {
@@ -180,12 +175,12 @@ export default function FinanceiroPage() {
   const getChartTitle = () => {
      switch (revenuePeriod) {
       case 'day':
-        return 'Receita e Pendências (Hoje)';
+        return 'Receita por Pagamento (Hoje)';
       case 'week':
-        return 'Receita e Pendências (Semana)';
+        return 'Receita por Pagamento (Semana)';
       case 'month':
       default:
-        return 'Receita e Pendências (Mês)';
+        return 'Receita por Pagamento (Mês)';
     }
   }
 
@@ -278,43 +273,33 @@ export default function FinanceiroPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={chartData}
-                margin={{ top: 20, right: 10, left: -20, bottom: 5 }}
+                layout="vertical"
+                margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
               >
                 <XAxis
-                  dataKey={xAxisDataKey}
-                  stroke="#888888"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={false}
+                  type="number"
+                  hide
                 />
                 <YAxis
-                  stroke="#888888"
-                  fontSize={12}
+                  dataKey="name"
+                  type="category"
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={yAxisFormatter}
+                  tick={false}
                 />
                 <Tooltip
                   cursor={false}
                   content={<ChartTooltipContent 
-                    formatter={(value, name) => [`R$ ${Number(value).toLocaleString('pt-BR')}`, barChartConfig[name as keyof typeof barChartConfig].label]}
-                    labelFormatter={(label) => {
-                      if (revenuePeriod === 'month') return `Em ${label}`;
-                      return label;
-                    }}
+                    formatter={(value, name) => [formatCurrency(Number(value)), barChartConfig[name as keyof typeof barChartConfig].label]}
+                    labelFormatter={(label) => label}
+                    indicator="dot"
                   />}
                 />
                 <Legend content={<ChartLegendContent />} />
-                <Bar
-                  dataKey="received"
-                  fill="var(--color-received)"
-                  radius={4}
-                />
-                <Bar
-                  dataKey="pending"
-                  fill="var(--color-pending)"
-                  radius={4}
-                />
+                <Bar dataKey="pix" stackId="a" fill="var(--color-pix)" radius={[4, 0, 0, 4]} />
+                <Bar dataKey="dinheiro" stackId="a" fill="var(--color-dinheiro)" />
+                <Bar dataKey="cartao" stackId="a" fill="var(--color-cartao)" />
+                <Bar dataKey="pending" stackId="a" fill="var(--color-pending)" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>
@@ -324,3 +309,4 @@ export default function FinanceiroPage() {
     </div>
   );
 }
+
