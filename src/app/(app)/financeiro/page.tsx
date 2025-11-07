@@ -320,7 +320,7 @@ export default function FinanceiroPage() {
         <CardContent className="pl-2">
           <ChartContainer config={barChartConfig} className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart 
+              <BarChart
                 data={chartData}
                 margin={{ top: 20, right: 10, left: -10, bottom: 5 }}
               >
@@ -361,3 +361,4 @@ export default function FinanceiroPage() {
     </div>
   );
 }
+
