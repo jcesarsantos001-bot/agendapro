@@ -34,12 +34,13 @@ export default function ControlePage() {
   }, [date]);
 
   const filteredAppointments = useMemo(() => {
+    if (!date) return []; // Retorna um array vazio se a data não estiver definida.
     return allAppointments.filter(appt => {
       const isClientMatch = selectedClientId === 'all' || appt.clientId === selectedClientId;
       const isDateMatch = !selectedDateString || appt.date === selectedDateString;
       return isClientMatch && isDateMatch;
     });
-  }, [selectedClientId, selectedDateString]);
+  }, [selectedClientId, selectedDateString, date]);
 
   return (
     <div className="p-4 md:p-6">
@@ -66,7 +67,7 @@ export default function ControlePage() {
           </Select>
         </div>
         <Card>
-            <CardContent className="p-0">
+            <CardContent className="p-0 flex justify-center">
                 <Calendar
                     mode="single"
                     selected={date}
@@ -74,7 +75,6 @@ export default function ControlePage() {
                     className="p-0"
                     locale={ptBR}
                      classNames={{
-                        root: "w-full",
                         months: "w-full",
                         month: "w-full",
                         table: "w-full",
@@ -105,7 +105,7 @@ export default function ControlePage() {
                         </Badge>
                         </div>
                     </CardHeader>
-                    <CardContent className="flex items-center gap-4 text-sm">
+                    <CardContent className="flex items-center gap-4 text-sm pt-0">
                         <div className="flex-1 space-y-1">
                           <p className="text-xs font-medium text-muted-foreground">Forma de Pagamento</p>
                           <p className="font-semibold">{appt.paymentMethod}</p>
