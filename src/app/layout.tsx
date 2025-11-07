@@ -23,8 +23,25 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
         <Script id="theme-loader" strategy="beforeInteractive">
           {`
-            const theme = localStorage.getItem('app-theme') || 'purple';
-            document.documentElement.className = 'theme-' + theme;
+            // IIFE to avoid polluting global scope
+            (function() {
+              try {
+                const theme = localStorage.getItem('app-theme') || 'purple';
+                // We are attaching the theme to the body element
+                // Note: The body element may not be available at this point with 'beforeInteractive'
+                // A better approach is to add a class to documentElement and style based on that,
+                // but to match the existing logic in profile page, we will try to set it on body.
+                // If body is not there, we will wait for DOMContentLoaded.
+                const applyTheme = () => {
+                  document.body.className = 'theme-' + theme + ' font-body antialiased';
+                };
+                if (document.body) {
+                  applyTheme();
+                } else {
+                  window.addEventListener('DOMContentLoaded', applyTheme);
+                }
+              } catch (e) {}
+            })();
           `}
         </Script>
       </head>

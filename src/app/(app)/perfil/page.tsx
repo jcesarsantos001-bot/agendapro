@@ -46,7 +46,7 @@ export default function PerfilPage() {
     // Load theme from local storage on mount
     const savedTheme = localStorage.getItem('app-theme') || 'purple';
     setActiveTheme(savedTheme);
-    document.body.className = `theme-${savedTheme}`;
+    // document.body.className is managed by the script in RootLayout
 
     if (userProfile?.monthlyGoal !== undefined) {
       setMonthlyGoal(userProfile.monthlyGoal.toString());
@@ -55,7 +55,7 @@ export default function PerfilPage() {
 
   const handleThemeChange = (themeName: string) => {
     setActiveTheme(themeName);
-    document.body.className = `theme-${themeName}`;
+    document.body.className = `theme-${themeName} font-body antialiased`;
     localStorage.setItem('app-theme', themeName);
   };
 
