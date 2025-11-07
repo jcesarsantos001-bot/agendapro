@@ -14,51 +14,12 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { mockAppointments, mockClients } from '@/lib/placeholder-data';
 import type { Appointment as AppointmentType } from "@/lib/placeholder-data";
-import { Users, Calendar as CalendarIcon, Info } from 'lucide-react';
+import { Users, Calendar as CalendarIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-
-// Componente agora é puramente visual, sem callbacks de alteração.
-function AppointmentPaymentCard({
-  appointment,
-}: {
-  appointment: AppointmentType;
-}) {
-  const isPaid = appointment.paymentStatus === 'Pago';
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle className="text-base">{appointment.client}</CardTitle>
-            <p className="text-sm text-muted-foreground">{appointment.service}</p>
-          </div>
-          <Badge variant={isPaid ? 'default' : 'destructive'} className={cn(
-            isPaid ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20'
-          )}>
-            {appointment.paymentStatus}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="flex items-center gap-4">
-        <div className="flex-1 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">Status do Pagamento</p>
-          <p className="font-semibold">{appointment.paymentStatus}</p>
-        </div>
-
-        <div className="flex-1 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">Forma de Pagamento</p>
-          <p className="font-semibold">{appointment.paymentMethod}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 
 export default function ControlePage() {
   const [appointments, setAppointments] = useState<AppointmentType[]>([]);
@@ -66,6 +27,7 @@ export default function ControlePage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
+    // Enrich appointments with client names.
     const allAppointments = mockAppointments.map(appt => {
         const client = mockClients.find(c => c.id === appt.clientId);
         return { ...appt, client: client?.name || 'Cliente desconhecido' };
@@ -149,12 +111,36 @@ export default function ControlePage() {
 
       <div className="space-y-4">
         {filteredAppointments.length > 0 ? (
-            filteredAppointments.map((appt) => (
-              <AppointmentPaymentCard
-                key={appt.id + '-' + appt.clientId}
-                appointment={appt}
-              />
-            ))
+            filteredAppointments.map((appt) => {
+              const isPaid = appt.paymentStatus === 'Pago';
+              return (
+                <Card key={appt.id}>
+                    <CardHeader className="pb-2">
+                        <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle className="text-base">{appt.client}</CardTitle>
+                            <p className="text-sm text-muted-foreground">{appt.service}</p>
+                        </div>
+                        <Badge variant={isPaid ? 'default' : 'destructive'} className={cn(
+                            isPaid ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20'
+                        )}>
+                            {appt.paymentStatus}
+                        </Badge>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="flex items-center gap-4">
+                        <div className="flex-1 space-y-1">
+                          <p className="text-xs font-medium text-muted-foreground">Status do Pagamento</p>
+                          <p className="font-semibold">{appt.paymentStatus}</p>
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <p className="text-xs font-medium text-muted-foreground">Forma de Pagamento</p>
+                          <p className="font-semibold">{appt.paymentMethod}</p>
+                        </div>
+                    </CardContent>
+                </Card>
+              );
+            })
         ) : (
           <div className="text-center py-10 border-2 border-dashed rounded-lg">
             <p className="text-muted-foreground">Nenhum atendimento encontrado para os filtros selecionados.</p>
