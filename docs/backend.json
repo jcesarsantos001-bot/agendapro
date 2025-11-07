@@ -1,5 +1,23 @@
 {
   "entities": {
+    "Admin": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Admin",
+      "type": "object",
+      "description": "Represents an administrator with special privileges.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The user ID of the admin."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["superadmin"],
+          "description": "The role of the administrator."
+        }
+      },
+      "required": ["id", "role"]
+    },
     "Organization": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Organization",
@@ -41,20 +59,15 @@
           "format": "email"
         },
         "organizationId": {
-            "type": "string",
-            "description": "The ID of the organization this user belongs to."
+          "type": "string",
+          "description": "The ID of the organization this user belongs to."
         },
         "monthlyGoal": {
           "type": "number",
           "description": "The user's monthly financial goal."
         }
       },
-      "required": [
-        "id",
-        "name",
-        "email",
-        "organizationId"
-      ]
+      "required": ["id", "name", "email", "organizationId"]
     },
     "Client": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -67,8 +80,8 @@
           "description": "Unique identifier for the client."
         },
         "organizationId": {
-            "type": "string",
-            "description": "The ID of the organization this client belongs to."
+          "type": "string",
+          "description": "The ID of the organization this client belongs to."
         },
         "name": {
           "type": "string",
@@ -84,15 +97,11 @@
           "description": "Client's phone number."
         },
         "avatar": {
-            "type": "string",
-            "description": "URL to the client's avatar image."
+          "type": "string",
+          "description": "URL to the client's avatar image."
         }
       },
-      "required": [
-        "id",
-        "organizationId",
-        "name"
-      ]
+      "required": ["id", "organizationId", "name"]
     },
     "Appointment": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -105,16 +114,16 @@
           "description": "Unique identifier for the appointment."
         },
         "organizationId": {
-            "type": "string",
-            "description": "The ID of the organization this appointment belongs to."
+          "type": "string",
+          "description": "The ID of the organization this appointment belongs to."
         },
         "clientId": {
-            "type": "string",
-            "description": "Reference to the Client for this appointment."
+          "type": "string",
+          "description": "Reference to the Client for this appointment."
         },
         "employeeId": {
-            "type": "string",
-            "description": "Reference to the Employee who will perform the service."
+          "type": "string",
+          "description": "Reference to the Employee who will perform the service."
         },
         "serviceId": {
           "type": "string",
@@ -135,20 +144,12 @@
         "paymentStatus": {
           "type": "string",
           "description": "The payment status of the appointment.",
-          "enum": [
-            "Pendente",
-            "Pago"
-          ]
+          "enum": ["Pendente", "Pago"]
         },
         "paymentMethod": {
           "type": "string",
           "description": "The payment method used for the appointment.",
-          "enum": [
-            "Nenhum",
-            "Pix",
-            "Dinheiro",
-            "Cartão"
-          ]
+          "enum": ["Nenhum", "Pix", "Dinheiro", "Cartão"]
         }
       },
       "required": [
@@ -172,8 +173,8 @@
           "description": "Unique identifier for the service."
         },
         "organizationId": {
-            "type": "string",
-            "description": "The ID of the organization that offers this service."
+          "type": "string",
+          "description": "The ID of the organization that offers this service."
         },
         "name": {
           "type": "string",
@@ -192,13 +193,7 @@
           "description": "Price of the service."
         }
       },
-      "required": [
-        "id",
-        "name",
-        "organizationId",
-        "durationMinutes",
-        "price"
-      ]
+      "required": ["id", "name", "organizationId", "durationMinutes", "price"]
     },
     "Employee": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -211,8 +206,8 @@
           "description": "Unique identifier for the employee."
         },
         "organizationId": {
-            "type": "string",
-            "description": "The ID of the organization this employee belongs to."
+          "type": "string",
+          "description": "The ID of the organization this employee belongs to."
         },
         "name": {
           "type": "string",
@@ -227,44 +222,37 @@
           "description": "URL to the employee's avatar image."
         },
         "commissionPercentage": {
-            "type": "number",
-            "description": "The commission percentage the employee earns per service."
+          "type": "number",
+          "description": "The commission percentage the employee earns per service."
         }
       },
-      "required": [
-        "id",
-        "organizationId",
-        "name",
-        "role"
-      ]
+      "required": ["id", "organizationId", "name", "role"]
     },
     "FinancialSummary": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "title": "FinancialSummary",
-        "type": "object",
-        "description": "Represents a summary of financial data.",
-        "properties": {
-            "received": {
-                "type": "number",
-                "description": "Total amount received in a period."
-            },
-            "pending": {
-                "type": "number",
-                "description": "Total amount pending in a period."
-            },
-            "total": {
-                "type": "number",
-                "description": "Total amount (received + pending)."
-            }
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialSummary",
+      "type": "object",
+      "description": "Represents a summary of financial data.",
+      "properties": {
+        "received": {
+          "type": "number",
+          "description": "Total amount received in a period."
         },
-        "required": ["received", "pending", "total"]
+        "pending": {
+          "type": "number",
+          "description": "Total amount pending in a period."
+        },
+        "total": {
+          "type": "number",
+          "description": "Total amount (received + pending)."
+        }
+      },
+      "required": ["received", "pending", "total"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"],
+    "customClaims": ["admin"]
   },
   "firestore": {
     "structure": [
@@ -272,39 +260,49 @@
         "path": "/organizations/{organizationId}",
         "definition": {
           "entityName": "Organization",
-          "schema": { "$ref": "#/backend/entities/Organization" },
-          "description": "Stores organization information. The owner has full access."
+          "schema": {
+            "$ref": "#/backend/entities/Organization"
+          },
+          "description": "Authenticated users can read their own organization's document. The owner has full access."
         }
       },
       {
         "path": "/users/{userId}",
         "definition": {
           "entityName": "UserProfile",
-          "schema": { "$ref": "#/backend/entities/UserProfile" },
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
           "description": "Stores user profile information, including which organization they belong to."
         }
       },
       {
         "path": "/organizations/{organizationId}/clients/{clientId}",
         "definition": {
-            "entityName": "Client",
-            "schema": { "$ref": "#/backend/entities/Client" },
-            "description": "Stores clients for a specific organization."
+          "entityName": "Client",
+          "schema": {
+            "$ref": "#/backend/entities/Client"
+          },
+          "description": "Stores clients for a specific organization."
         }
       },
       {
         "path": "/organizations/{organizationId}/employees/{employeeId}",
         "definition": {
-            "entityName": "Employee",
-            "schema": { "$ref": "#/backend/entities/Employee" },
-            "description": "Stores employees for a specific organization."
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Stores employees for a specific organization."
         }
       },
       {
         "path": "/organizations/{organizationId}/appointments/{appointmentId}",
         "definition": {
           "entityName": "Appointment",
-          "schema": { "$ref": "#/backend/entities/Appointment" },
+          "schema": {
+            "$ref": "#/backend/entities/Appointment"
+          },
           "description": "Stores appointments for a specific organization."
         }
       },
@@ -312,7 +310,9 @@
         "path": "/organizations/{organizationId}/services/{serviceId}",
         "definition": {
           "entityName": "Service",
-          "schema": { "$ref": "#/backend/entities/Service" },
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
           "description": "Stores the different types of services offered by an organization."
         }
       }

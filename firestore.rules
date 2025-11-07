@@ -3,49 +3,45 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isAuth() {
+      return request.auth != null;
+    }
+
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return isAuth() && request.auth.uid == userId;
     }
     
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+    function isOrgMember(orgId) {
+      return isAuth() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.organizationId == orgId;
     }
 
-    function isResourceOwner() {
-      return request.auth != null && request.auth.uid == resource.data.userId;
+    function isOrgOwner(orgId) {
+      return isAuth() && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid;
     }
-    
+
+    // Admins can do anything
+    function isAdmin() {
+      return isAuth() && request.auth.token.admin == true;
+    }
+
     match /users/{userId} {
-      allow get, update, delete: if isOwner(userId);
-      allow list: if false;
-      // A user can create their own profile document.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow read, update, delete: if isOwner(userId) || isAdmin();
+      // Any authenticated user can create their own profile.
+      allow create: if isOwner(userId);
     }
     
-    match /users/{userId}/clients/{clientId} {
-    	allow get, list, create, update, delete: if isOwner(userId);
+    match /organizations/{orgId} {
+      // Org members can read their own org document. The owner can update it. Admins can do anything.
+      allow get: if isOrgMember(orgId) || isAdmin();
+      allow list: if isAdmin(); // Only admins can list all organizations
+      allow create: if isAuth(); // Any authenticated user can create an org
+      allow update: if isOrgOwner(orgId) || isAdmin();
+      allow delete: if isOrgOwner(orgId) || isAdmin();
     }
 
-    match /users/{userId}/employees/{employeeId} {
-      allow get, list, create, update, delete: if isOwner(userId);
-    }
-
-    match /users/{userId}/appointments/{appointmentId} {
-      allow get, list, create, update, delete: if isOwner(userId);
-    }
-
-    match /services/{serviceId} {
-      allow get, list: if true;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isResourceOwner();
-    }
-    
-    match /financialRecords/{financialRecordId} {
-      allow read, write: if false;
-    }
-
-    match /communityPosts/{communityPostId} {
-      allow read, write: if false;
+    match /organizations/{orgId}/{document=**} {
+      // Org members can read and write to any subcollection within their own org. Admins can do anything.
+      allow read, write: if isOrgMember(orgId) || isAdmin();
     }
   }
 }
