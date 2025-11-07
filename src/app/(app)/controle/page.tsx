@@ -107,15 +107,11 @@ export default function ControlePage() {
   }, []);
     
   const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
-    setAppointments(prev => prev.map(appt => 
-        appt.id === id ? { ...appt, paymentStatus: status } : appt
-    ));
+    // Lógica desativada para estabilidade
   };
     
   const handlePaymentMethodChange = (id: string, method: PaymentMethod) => {
-    setAppointments(prev => prev.map(appt => 
-        appt.id === id ? { ...appt, paymentMethod: method } : appt
-    ));
+    // Lógica desativada para estabilidade
   };
 
   const filteredAppointments = useMemo(() => {
