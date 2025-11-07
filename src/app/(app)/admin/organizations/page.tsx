@@ -31,6 +31,14 @@ export default function AdminOrganizationsPage() {
       if (!isUserLoading && !user) {
           router.replace('/login');
       }
+      // This is a temporary measure for development.
+      // In a real scenario, you'd check for admin claims and redirect if not an admin.
+      /*
+      if (!isUserLoading && !isAdmin) {
+          toast({ title: "Acesso Negado", description: "Você não tem permissão para ver esta página.", variant: "destructive" });
+          router.replace('/dashboard');
+      }
+      */
   }, [user, isUserLoading, router]);
 
 
@@ -85,4 +93,3 @@ export default function AdminOrganizationsPage() {
     </div>
   );
 }
-
