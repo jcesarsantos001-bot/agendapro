@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { Appointment as AppointmentType, Client, Service } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { format, formatISO } from 'date-fns';
+import { format, formatISO, isWithinInterval, startOfMonth, endOfMonth, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
@@ -28,11 +28,6 @@ export default function ControlePage() {
     setDate(new Date());
     setIsLoading(false);
   }, []);
-
-  const selectedDateString = useMemo(() => {
-    if (!date) return null;
-    return formatISO(date, { representation: 'date' });
-  }, [date]);
 
   const appointmentsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -69,12 +64,23 @@ export default function ControlePage() {
   };
   
   const filteredAppointments = useMemo(() => {
-    if (!appointments || !clients || !services) return [];
-    
+    if (!appointments || !clients || !services || !date) return [];
+
+    const isClientSpecificFilter = selectedClientId !== 'all';
+
     return appointments.filter(appt => {
-      const isClientMatch = selectedClientId === 'all' || appt.clientId === selectedClientId;
-      const isDateMatch = !selectedDateString || appt.date === selectedDateString;
-      return isClientMatch && isDateMatch;
+      const isClientMatch = isClientSpecificFilter ? appt.clientId === selectedClientId : true;
+      if (!isClientMatch) return false;
+      
+      const apptDate = parseISO(appt.date);
+
+      if (isClientSpecificFilter) {
+        const monthInterval = { start: startOfMonth(date), end: endOfMonth(date) };
+        return isWithinInterval(apptDate, monthInterval);
+      } else {
+        const selectedDateString = formatISO(date, { representation: 'date' });
+        return appt.date === selectedDateString;
+      }
     }).map(appt => {
       const client = clients.find(c => c.id === appt.clientId);
       const service = services.find(s => s.id === appt.serviceId);
@@ -83,8 +89,8 @@ export default function ControlePage() {
         clientName: client?.name || 'Cliente desconhecido',
         serviceName: service?.name || 'Serviço desconhecido',
       };
-    });
-  }, [selectedClientId, selectedDateString, date, appointments, clients, services]);
+    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.time.localeCompare(a.time));
+  }, [selectedClientId, date, appointments, clients, services]);
   
   if (isLoading || isLoadingAppointments || isLoadingClients || isLoadingServices) {
     return (
@@ -203,7 +209,7 @@ export default function ControlePage() {
                       </div>
                        <div className="flex-1 space-y-1">
                           <p className="text-xs font-medium text-muted-foreground">Data e Hora</p>
-                          <p className="font-semibold">{format(new Date(appt.date), 'dd/MM/yy')} às {appt.time}</p>
+                          <p className="font-semibold">{format(parseISO(appt.date), 'dd/MM/yy')} às {appt.time}</p>
                         </div>
                     </CardContent>
                 </Card>
