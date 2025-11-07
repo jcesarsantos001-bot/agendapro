@@ -77,18 +77,15 @@ export default function FinanceiroPage() {
   }, []);
 
   const timeInterval = useMemo(() => {
-    if (!currentDate) {
-      const now = new Date();
-       return { start: startOfMonth(now), end: endOfMonth(now) };
-    }
+    const now = currentDate || new Date(); // Use current date if available, otherwise fallback
     switch (revenuePeriod) {
       case "day":
-        return { start: startOfDay(currentDate), end: endOfDay(currentDate) };
+        return { start: startOfDay(now), end: endOfDay(now) };
       case "week":
-        return { start: startOfWeek(currentDate), end: endOfWeek(currentDate) };
+        return { start: startOfWeek(now), end: endOfWeek(now) };
       case "month":
       default:
-        return { start: startOfMonth(currentDate), end: endOfMonth(currentDate) };
+        return { start: startOfMonth(now), end: endOfMonth(now) };
     }
   }, [revenuePeriod, currentDate]);
 
@@ -139,7 +136,7 @@ export default function FinanceiroPage() {
   
   const pieChartConfig = {
     pix: { label: 'Pix', color: 'hsl(var(--chart-pix))' },
-    papel: { label: 'Papel', color: 'hsl(var(--chart-dinheiro))' },
+    papel: { label: 'Dinheiro', color: 'hsl(var(--chart-dinheiro))' },
     cartao: { label: 'Cartão', color: 'hsl(var(--chart-cartao))' },
   };
 
@@ -326,7 +323,8 @@ export default function FinanceiroPage() {
                 <Tooltip
                   cursor={false}
                   content={<ChartTooltipContent hideLabel formatter={(value, name) => {
-                    const config = pieChartConfig[name.toLowerCase() as keyof typeof pieChartConfig];
+                    const key = (name || '').toLowerCase() as keyof typeof pieChartConfig;
+                    const config = pieChartConfig[key];
                     return [`${formatCurrency(Number(value))}`, config?.label];
                   }}/>}
                 />
