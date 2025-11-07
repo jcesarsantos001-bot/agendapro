@@ -1,9 +1,9 @@
 
 import type {Metadata} from 'next';
 import './globals.css';
-import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import Script from 'next/script';
+import { ClientToaster } from '@/components/client-toaster';
 
 export const metadata: Metadata = {
   title: 'AgendaPro Mobile',
@@ -24,8 +24,8 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
         <Script id="theme-loader" strategy="beforeInteractive">
           {`
-            // This script is intentionally left blank.
-            // Theme is managed client-side in src/app/(app)/perfil/page.tsx to prevent hydration mismatch.
+            // This script is intentionally left blank to prevent hydration mismatch.
+            // Theme is managed client-side in src/app/(app)/perfil/page.tsx.
           `}
         </Script>
       </head>
@@ -33,7 +33,7 @@ export default function RootLayout({
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>
-        <Toaster />
+        <ClientToaster />
       </body>
     </html>
   );
