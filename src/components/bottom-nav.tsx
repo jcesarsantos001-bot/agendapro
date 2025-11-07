@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/dashboard", label: "Início", icon: Home },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
+  { href: "/financeiro", label: "Financeiro", icon: PieChart },
   { href: "/clientes", label: "Clientes", icon: Users },
-  { href: "/funcionarios", label: "Equipe", icon: Briefcase },
   { href: "/servicos", label: "Serviços", icon: Wallet },
 ];
 
