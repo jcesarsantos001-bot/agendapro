@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from "react";
+import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -10,18 +10,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { mockAppointments } from "@/lib/placeholder-data";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { mockAppointments } from '@/lib/placeholder-data';
 import type { Appointment } from "@/lib/placeholder-data";
+import { Calendar } from '@/components/ui/calendar';
+import { formatISO } from 'date-fns';
 
 type PaymentStatus = "Pago" | "Pendente";
 type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
 
-
 export default function ControlePage() {
     const [appointments, setAppointments] = useState<Appointment[]>(mockAppointments);
-
+    
     const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
         setAppointments(prev => prev.map(appt => 
             appt.id === id ? { 
@@ -82,7 +83,7 @@ export default function ControlePage() {
                         </div>
 
                        {appt.paymentStatus === 'Pago' && (
-                         <div key={`${appt.id}-payment-method-selector`} className="flex-1 space-y-2">
+                         <div key={`${appt.id}-payment-method`} className="flex-1 space-y-2">
                             <label className="text-xs font-medium text-muted-foreground">Forma de Pagamento</label>
                             <Select
                                 value={appt.paymentMethod}
