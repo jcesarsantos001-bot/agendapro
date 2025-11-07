@@ -1,25 +1,46 @@
 
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useMemo, useEffect } from 'react';
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { mockAppointments, mockClients } from '@/lib/placeholder-data';
 import type { Appointment as AppointmentType } from "@/lib/placeholder-data";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Calendar } from '@/components/ui/calendar';
+import { formatISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
-// Enriched appointment type
 type EnrichedAppointment = AppointmentType & { client?: string };
 
-// Prepare the data synchronously outside the component.
-// This avoids the useEffect and the double render that was causing the issue.
 const allAppointments: EnrichedAppointment[] = mockAppointments.map(appt => {
     const client = mockClients.find(c => c.id === appt.clientId);
     return { ...appt, client: client?.name || 'Cliente desconhecido' };
 });
 
 export default function ControlePage() {
-  // The component now directly renders the pre-processed data.
-  // There is no state management here, making the component stable.
+  const [selectedClientId, setSelectedClientId] = useState<string | 'all'>('all');
+  const [date, setDate] = useState<Date | undefined>(undefined);
+
+  useEffect(() => {
+    // Set the initial date only on the client to avoid hydration mismatch
+    setDate(new Date());
+  }, []);
+
+  const selectedDateString = useMemo(() => {
+    if (!date) return null;
+    return formatISO(date, { representation: 'date' });
+  }, [date]);
+
+  const filteredAppointments = useMemo(() => {
+    return allAppointments.filter(appt => {
+      const isClientMatch = selectedClientId === 'all' || appt.clientId === selectedClientId;
+      const isDateMatch = !selectedDateString || appt.date === selectedDateString;
+      return isClientMatch && isDateMatch;
+    });
+  }, [selectedClientId, selectedDateString]);
+
   return (
     <div className="p-4 md:p-6">
       <header className="mb-6 space-y-4">
@@ -29,11 +50,45 @@ export default function ControlePage() {
             Gerencie o status de pagamento dos seus atendimentos.
           </p>
         </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Select onValueChange={setSelectedClientId} defaultValue="all">
+            <SelectTrigger>
+              <SelectValue placeholder="Filtrar por cliente" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os Clientes</SelectItem>
+              {mockClients.map((client) => (
+                <SelectItem key={client.id} value={client.id}>
+                  {client.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Card>
+            <CardContent className="p-0">
+                <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={setDate}
+                    className="p-0"
+                    locale={ptBR}
+                     classNames={{
+                        root: "w-full",
+                        months: "w-full",
+                        month: "w-full",
+                        table: "w-full",
+                        head_row: "w-full",
+                        row: "w-full justify-around",
+                    }}
+                />
+            </CardContent>
+        </Card>
       </header>
 
       <div className="space-y-4">
-        {allAppointments.length > 0 ? (
-            allAppointments.map((appt) => {
+        {filteredAppointments.length > 0 ? (
+            filteredAppointments.map((appt) => {
               const isPaid = appt.paymentStatus === 'Pago';
               return (
                 <Card key={appt.id}>
@@ -61,7 +116,7 @@ export default function ControlePage() {
             })
         ) : (
           <div className="text-center py-10 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground">Nenhum atendimento encontrado.</p>
+            <p className="text-muted-foreground">Nenhum atendimento encontrado para os filtros selecionados.</p>
           </div>
         )}
       </div>
