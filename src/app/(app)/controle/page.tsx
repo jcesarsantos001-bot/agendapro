@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -11,7 +12,7 @@ import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
 import { collection, doc, updateDoc, query, where } from 'firebase/firestore';
-import { DollarSign, TrendingUp, TrendingDown, CircleDollarSign } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, CircleDollarSign, Users } from 'lucide-react';
 
 type EnrichedAppointment = AppointmentType & { clientName?: string, serviceName?: string, price?: number };
 type FilterType = 'day' | 'month';
@@ -128,7 +129,9 @@ export default function ControlePage() {
 
     return appointments.filter(appt => {
         const appointmentDate = parseISO(appt.date);
-        return isWithinInterval(appointmentDate, interval);
+        const inInterval = isWithinInterval(appointmentDate, interval);
+        const clientMatches = selectedClientId === 'all' || appt.clientId === selectedClientId;
+        return inInterval && clientMatches;
 
     }).map(appt => {
       const client = clients.find(c => c.id === appt.clientId);
@@ -144,7 +147,7 @@ export default function ControlePage() {
         if (dateComparison !== 0) return dateComparison;
         return b.time.localeCompare(a.time);
     });
-  }, [filterType, date, appointments, clients, services]);
+  }, [filterType, date, selectedClientId, appointments, clients, services]);
 
   const financialSummary = useMemo(() => {
     const summary: FinancialSummary = { received: 0, pending: 0, total: 0 };
@@ -168,6 +171,7 @@ export default function ControlePage() {
             <Skeleton className="h-5 w-1/2" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
           </div>
           <Card>
@@ -201,6 +205,18 @@ export default function ControlePage() {
                 <SelectContent>
                     <SelectItem value="month">Visão Mensal</SelectItem>
                     <SelectItem value="day">Visão Diária</SelectItem>
+                </SelectContent>
+            </Select>
+            <Select onValueChange={setSelectedClientId} defaultValue={selectedClientId}>
+                <SelectTrigger>
+                    <Users className="h-4 w-4 mr-2 text-muted-foreground"/>
+                    <SelectValue placeholder="Filtrar por cliente" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Todos os Clientes</SelectItem>
+                    {clients?.map(client => (
+                        <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                    ))}
                 </SelectContent>
             </Select>
         </div>
