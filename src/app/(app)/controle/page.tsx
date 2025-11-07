@@ -14,26 +14,18 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { mockAppointments, mockClients } from '@/lib/placeholder-data';
 import type { Appointment as AppointmentType } from "@/lib/placeholder-data";
-import { Users, Calendar as CalendarIcon } from 'lucide-react';
+import { Users, Calendar as CalendarIcon, Info } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-type PaymentStatus = "Pago" | "Pendente";
-type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
-
-// Componente foi movido para fora da renderização de ControlePage
-// para garantir que ele seja um componente React estável e separado.
+// Componente agora é puramente visual, sem callbacks de alteração.
 function AppointmentPaymentCard({
   appointment,
-  onStatusChange,
-  onMethodChange,
 }: {
   appointment: AppointmentType;
-  onStatusChange: (id: string, status: PaymentStatus) => void;
-  onMethodChange: (id: string, method: PaymentMethod) => void;
 }) {
   const isPaid = appointment.paymentStatus === 'Pago';
 
@@ -52,39 +44,15 @@ function AppointmentPaymentCard({
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col sm:flex-row gap-4">
-        <div className="flex-1 space-y-2">
-          <label className="text-xs font-medium text-muted-foreground">Status do Pagamento</label>
-          <Select
-            value={appointment.paymentStatus}
-            onValueChange={(value: PaymentStatus) => onStatusChange(appointment.id, value)}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Pendente">Pendente</SelectItem>
-              <SelectItem value="Pago">Pago</SelectItem>
-            </SelectContent>
-          </Select>
+      <CardContent className="flex items-center gap-4">
+        <div className="flex-1 space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Status do Pagamento</p>
+          <p className="font-semibold">{appointment.paymentStatus}</p>
         </div>
 
-        <div className="flex-1 space-y-2">
-          <label className="text-xs font-medium text-muted-foreground">Forma de Pagamento</label>
-          <Select
-            value={appointment.paymentMethod}
-            onValueChange={(value: PaymentMethod) => onMethodChange(appointment.id, value)}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Forma de Pgto." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Pix">Pix</SelectItem>
-              <SelectItem value="Dinheiro">Dinheiro</SelectItem>
-              <SelectItem value="Cartão">Cartão</SelectItem>
-              <SelectItem value="Nenhum">Nenhum</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="flex-1 space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Forma de Pagamento</p>
+          <p className="font-semibold">{appointment.paymentMethod}</p>
         </div>
       </CardContent>
     </Card>
@@ -104,14 +72,6 @@ export default function ControlePage() {
     });
     setAppointments(allAppointments);
   }, []);
-    
-  const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
-    // Lógica desativada para estabilidade
-  };
-    
-  const handlePaymentMethodChange = (id: string, method: PaymentMethod) => {
-    // Lógica desativada para estabilidade
-  };
 
   const filteredAppointments = useMemo(() => {
     let filtered = appointments;
@@ -193,8 +153,6 @@ export default function ControlePage() {
               <AppointmentPaymentCard
                 key={appt.id + '-' + appt.clientId}
                 appointment={appt}
-                onStatusChange={handlePaymentStatusChange}
-                onMethodChange={handlePaymentMethodChange}
               />
             ))
         ) : (
