@@ -20,14 +20,14 @@ export default function ControlePage() {
   const [filterType, setFilterType] = useState<FilterType>('day');
   const [selectedClientId, setSelectedClientId] = useState<string | undefined>('all');
   const [date, setDate] = useState<Date | undefined>(undefined);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isClient, setIsClient] = useState(false);
 
   const { firestore } = useFirebase();
   const { user } = useUser();
 
   useEffect(() => {
     setDate(new Date());
-    setIsLoading(false);
+    setIsClient(true);
   }, []);
 
   const selectedDateString = useMemo(() => {
@@ -110,7 +110,7 @@ export default function ControlePage() {
     });
   }, [filterType, selectedClientId, date, selectedDateString, appointments, clients, services]);
   
-  if (isLoading || isLoadingAppointments || isLoadingClients || isLoadingServices) {
+  if (!isClient || isLoadingAppointments || isLoadingClients || isLoadingServices) {
     return (
       <div className="p-4 md:p-6">
         <header className="mb-6 space-y-4">

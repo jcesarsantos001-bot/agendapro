@@ -21,6 +21,7 @@ import {
   Legend,
 } from "recharts";
 import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type RevenuePeriod = "day" | "week" | "month";
 
@@ -190,6 +191,25 @@ export default function FinanceiroPage() {
 
   const goal = userProfile?.monthlyGoal ?? 10000;
   const progress = Math.min((financialData.revenue / goal) * 100, 100);
+
+  if (!currentDate || isLoadingAppointments || isLoadingServices) {
+    return (
+       <div className="p-4 md:p-6 space-y-6">
+        <header>
+          <Skeleton className="h-9 w-3/4 mb-2" />
+          <Skeleton className="h-5 w-1/2" />
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-80 w-full" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 md:p-6 space-y-6">

@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, User, Phone, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useFirebase, useUser } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 export default function NovoClientePage() {
   const router = useRouter();
@@ -21,25 +21,33 @@ export default function NovoClientePage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
-    if (!firestore || !user) {
+    if (!firestore || !user || isSaving) return;
+
+    setIsSaving(true);
+
+    if (!name.trim()) {
         toast({
             variant: "destructive",
-            title: 'Erro de Autenticação',
-            description: 'Você precisa estar logado para salvar um cliente.',
+            title: 'Nome é obrigatório',
+            description: 'Por favor, insira o nome do cliente.',
         });
+        setIsSaving(false);
         return;
     }
 
     try {
         const clientsCollection = collection(firestore, `users/${user.uid}/clients`);
+        // Math.random() is now called only on the client during the click event
         await addDoc(clientsCollection, {
             name,
             phone,
             email,
             userId: user.uid,
             avatar: `https://picsum.photos/seed/${Math.random()}/100/100`, // Placeholder avatar
+            createdAt: serverTimestamp()
         });
 
         toast({
@@ -55,6 +63,8 @@ export default function NovoClientePage() {
             title: 'Erro ao Salvar',
             description: 'Não foi possível salvar o cliente. Verifique as permissões do Firestore.',
         });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -118,8 +128,8 @@ export default function NovoClientePage() {
           />
         </div>
 
-        <Button onClick={handleSave} className="w-full py-6 text-lg" disabled={!isFormValid}>
-          Salvar Cliente
+        <Button onClick={handleSave} className="w-full py-6 text-lg" disabled={!isFormValid || isSaving}>
+          {isSaving ? 'Salvando...' : 'Salvar Cliente'}
         </Button>
       </div>
     </div>

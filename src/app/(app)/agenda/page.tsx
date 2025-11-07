@@ -19,15 +19,15 @@ import type { Appointment, Client, Service } from '@/lib/types';
 
 export default function AgendaPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
-  const [isLoadingClientData, setIsLoadingClientData] = useState(true);
+  const [isClient, setIsClient] = useState(false);
 
   const { firestore } = useFirebase();
   const { user } = useUser();
 
   useEffect(() => {
-    // Set the initial date only on the client to avoid hydration mismatch
+    // Set the initial date and isClient only on the client to avoid hydration mismatch
     setDate(new Date());
-    setIsLoadingClientData(false);
+    setIsClient(true);
   }, []);
 
   const selectedDateString = useMemo(() => {
@@ -81,7 +81,7 @@ export default function AgendaPage() {
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
 
-  const isLoading = isLoadingClientData || isLoadingAppointments || isLoadingClients || isLoadingServices;
+  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices;
 
   if (isLoading) {
     return (

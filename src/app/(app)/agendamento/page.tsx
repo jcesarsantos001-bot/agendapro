@@ -31,7 +31,7 @@ export default function AgendamentoPage() {
   const [selectedClientId, setSelectedClientId] = useState<string | undefined>();
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [description, setDescription] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isClient, setIsClient] = useState(false);
   
   const { toast } = useToast();
   const { firestore } = useFirebase();
@@ -42,7 +42,7 @@ export default function AgendamentoPage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0); 
     setDate(today);
-    setIsLoading(false);
+    setIsClient(true);
   }, []);
 
   const servicesCollection = useMemoFirebase(() => {
@@ -109,7 +109,7 @@ export default function AgendamentoPage() {
     }
   };
   
-  if (isLoading || isLoadingServices || isLoadingClients) {
+  if (!isClient || isLoadingServices || isLoadingClients) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6">
