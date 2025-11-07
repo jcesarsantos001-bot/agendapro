@@ -4,12 +4,13 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building, User, Key } from 'lucide-react';
+import { Building, User, Key, Plus } from 'lucide-react';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import type { Organization } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function AdminOrganizationsPage() {
   const { firestore } = useFirebase();
@@ -46,8 +47,18 @@ export default function AdminOrganizationsPage() {
   return (
     <div className="p-4 md:p-6">
       <header className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight">Gerenciamento de Organizações</h1>
-        <p className="text-muted-foreground">Visualize e gerencie todas as empresas cadastradas.</p>
+        <div className="flex justify-between items-center">
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight">Gerenciamento de Organizações</h1>
+                <p className="text-muted-foreground">Visualize e gerencie todas as empresas cadastradas.</p>
+            </div>
+            <Button asChild size="icon" className="rounded-full h-12 w-12">
+              <Link href="/admin/organizations/new">
+                <Plus className="h-6 w-6" />
+                <span className="sr-only">Nova Organização</span>
+              </Link>
+            </Button>
+        </div>
       </header>
 
       <section>
