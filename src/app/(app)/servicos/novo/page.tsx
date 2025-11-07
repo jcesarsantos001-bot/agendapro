@@ -9,8 +9,8 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Briefcase, Clock, DollarSign } from 'lucide-react';
 import Link from 'next/link';
-import { useFirebase, addDocumentNonBlocking, useUser } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirebase, useUser } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 
 export default function NovoServicoPage() {
@@ -23,25 +23,39 @@ export default function NovoServicoPage() {
   const [duration, setDuration] = useState('');
   const [price, setPrice] = useState('');
 
-  const handleSave = () => {
-    if (!firestore || !user) return;
+  const handleSave = async () => {
+    if (!firestore || !user) {
+        toast({
+            variant: "destructive",
+            title: 'Erro de Autenticação',
+            description: 'Você precisa estar logado para salvar um serviço.',
+        });
+        return;
+    }
 
-    const servicesCollection = collection(firestore, 'services');
-    const newService = {
-        name,
-        durationMinutes: Number(duration),
-        price: Number(price),
-        userId: user.uid, // Track who created the service
-    };
+    try {
+        const servicesCollection = collection(firestore, 'services');
+        await addDoc(servicesCollection, {
+            name,
+            durationMinutes: Number(duration),
+            price: Number(price),
+            userId: user.uid,
+        });
 
-    addDocumentNonBlocking(servicesCollection, newService);
+        toast({
+          title: 'Serviço Salvo!',
+          description: `${name} foi adicionado à sua lista de serviços.`,
+        });
 
-    toast({
-      title: 'Serviço Salvo!',
-      description: `${name} foi adicionado à sua lista de serviços.`,
-    });
-
-    router.push('/servicos');
+        router.push('/servicos');
+    } catch (error) {
+        console.error("Erro ao salvar serviço: ", error);
+        toast({
+            variant: "destructive",
+            title: 'Erro ao Salvar',
+            description: 'Não foi possível salvar o serviço. Verifique as permissões do Firestore.',
+        });
+    }
   };
 
   const isFormValid = name && duration && price && Number(duration) > 0 && Number(price) >= 0;
