@@ -1,5 +1,26 @@
 {
   "entities": {
+    "Organization": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Organization",
+      "type": "object",
+      "description": "Represents a company or business entity using the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the organization."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the organization."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The ID of the user who owns/created the organization."
+        }
+      },
+      "required": ["id", "name", "ownerId"]
+    },
     "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
@@ -19,6 +40,10 @@
           "description": "User's email address.",
           "format": "email"
         },
+        "organizationId": {
+            "type": "string",
+            "description": "The ID of the organization this user belongs to."
+        },
         "monthlyGoal": {
           "type": "number",
           "description": "The user's monthly financial goal."
@@ -27,22 +52,23 @@
       "required": [
         "id",
         "name",
-        "email"
+        "email",
+        "organizationId"
       ]
     },
     "Client": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Client",
       "type": "object",
-      "description": "Represents a client of the user.",
+      "description": "Represents a client of an organization.",
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for the client."
         },
-        "userId": {
-          "type": "string",
-          "description": "The ID of the user who this client belongs to."
+        "organizationId": {
+            "type": "string",
+            "description": "The ID of the organization this client belongs to."
         },
         "name": {
           "type": "string",
@@ -64,7 +90,7 @@
       },
       "required": [
         "id",
-        "userId",
+        "organizationId",
         "name"
       ]
     },
@@ -72,15 +98,15 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Appointment",
       "type": "object",
-      "description": "Represents a scheduled appointment.",
+      "description": "Represents a scheduled appointment within an organization.",
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for the appointment."
         },
-        "userId": {
-          "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Appointment)"
+        "organizationId": {
+            "type": "string",
+            "description": "The ID of the organization this appointment belongs to."
         },
         "clientId": {
             "type": "string",
@@ -92,7 +118,7 @@
         },
         "serviceId": {
           "type": "string",
-          "description": "Reference to Service. (Relationship: Service 1:N Appointment)"
+          "description": "Reference to Service."
         },
         "date": {
           "type": "string",
@@ -127,7 +153,7 @@
       },
       "required": [
         "id",
-        "userId",
+        "organizationId",
         "clientId",
         "serviceId",
         "date",
@@ -139,11 +165,15 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Service",
       "type": "object",
-      "description": "Represents a type of service offered.",
+      "description": "Represents a type of service offered by an organization.",
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for the service."
+        },
+        "organizationId": {
+            "type": "string",
+            "description": "The ID of the organization that offers this service."
         },
         "name": {
           "type": "string",
@@ -160,33 +190,29 @@
         "price": {
           "type": "number",
           "description": "Price of the service."
-        },
-        "userId": {
-          "type": "string",
-          "description": "The ID of the user who created the service."
         }
       },
       "required": [
         "id",
         "name",
+        "organizationId",
         "durationMinutes",
-        "price",
-        "userId"
+        "price"
       ]
     },
     "Employee": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Employee",
       "type": "object",
-      "description": "Represents an employee or staff member.",
+      "description": "Represents an employee or staff member of an organization.",
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for the employee."
         },
-        "userId": {
-          "type": "string",
-          "description": "The ID of the user who this employee belongs to (the owner/admin)."
+        "organizationId": {
+            "type": "string",
+            "description": "The ID of the organization this employee belongs to."
         },
         "name": {
           "type": "string",
@@ -207,7 +233,7 @@
       },
       "required": [
         "id",
-        "userId",
+        "organizationId",
         "name",
         "role"
       ]
@@ -243,99 +269,53 @@
   "firestore": {
     "structure": [
       {
+        "path": "/organizations/{organizationId}",
+        "definition": {
+          "entityName": "Organization",
+          "schema": { "$ref": "#/backend/entities/Organization" },
+          "description": "Stores organization information. The owner has full access."
+        }
+      },
+      {
         "path": "/users/{userId}",
         "definition": {
           "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information. Path-based ownership is used to restrict access to the user's own profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/UserProfile" },
+          "description": "Stores user profile information, including which organization they belong to."
         }
       },
       {
-        "path": "/users/{userId}/clients/{clientId}",
+        "path": "/organizations/{organizationId}/clients/{clientId}",
         "definition": {
             "entityName": "Client",
-            "schema": {
-                "$ref": "#/backend/entities/Client"
-            },
-            "description": "Stores clients for a specific user. Path-based ownership is used.",
-            "params": [
-                {
-                    "name": "userId",
-                    "description": "The unique identifier of the user."
-                },
-                {
-                    "name": "clientId",
-                    "description": "The unique identifier of the client."
-                }
-            ]
+            "schema": { "$ref": "#/backend/entities/Client" },
+            "description": "Stores clients for a specific organization."
         }
       },
       {
-        "path": "/users/{userId}/employees/{employeeId}",
+        "path": "/organizations/{organizationId}/employees/{employeeId}",
         "definition": {
             "entityName": "Employee",
-            "schema": {
-                "$ref": "#/backend/entities/Employee"
-            },
-            "description": "Stores employees for a specific user (owner/admin). Path-based ownership is used.",
-            "params": [
-                {
-                    "name": "userId",
-                    "description": "The unique identifier of the user (owner)."
-                },
-                {
-                    "name": "employeeId",
-                    "description": "The unique identifier of the employee."
-                }
-            ]
+            "schema": { "$ref": "#/backend/entities/Employee" },
+            "description": "Stores employees for a specific organization."
         }
       },
       {
-        "path": "/users/{userId}/appointments/{appointmentId}",
+        "path": "/organizations/{organizationId}/appointments/{appointmentId}",
         "definition": {
           "entityName": "Appointment",
-          "schema": {
-            "$ref": "#/backend/entities/Appointment"
-          },
-          "description": "Stores appointments for a specific user. Uses path-based ownership.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "appointmentId",
-              "description": "The unique identifier of the appointment."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Appointment" },
+          "description": "Stores appointments for a specific organization."
         }
       },
       {
-        "path": "/services/{serviceId}",
+        "path": "/organizations/{organizationId}/services/{serviceId}",
         "definition": {
           "entityName": "Service",
-          "schema": {
-            "$ref": "#/backend/entities/Service"
-          },
-          "description": "Stores the different types of services offered. Publicly readable, with create/update/delete access for authenticated user who owns the service.",
-          "params": [
-            {
-              "name": "serviceId",
-              "description": "The unique identifier of the service."
-            }
-          ]
+          "schema": { "$ref": "#/backend/entities/Service" },
+          "description": "Stores the different types of services offered by an organization."
         }
       }
     ]
   }
 }
-
-    
