@@ -36,11 +36,8 @@ service cloud.firestore {
       allow create: if isAuth(); // Any authenticated user can create an org
       allow update: if isOrgOwner(orgId) || isAdmin();
       allow delete: if isOrgOwner(orgId) || isAdmin();
-    }
-    
-    match /organizations/{organization} {
-        // Only admins can list all organizations
-        allow list: if isAdmin();
+       // Temporarily allow any authenticated user to list organizations for development
+      allow list: if isAuth();
     }
 
     match /organizations/{orgId}/{document=**} {
