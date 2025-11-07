@@ -5,27 +5,13 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-    DialogClose,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import {
   ChevronRight,
   LogOut,
-  Shield,
   User,
-  Bell,
-  CreditCard,
   Palette,
   Upload,
   Save,
@@ -36,13 +22,10 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useFirebase } from "@/firebase";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection } from "firebase/firestore";
+import Link from 'next/link';
 
 export default function PerfilPage() {
   const router = useRouter();
-  const { firestore } = useFirebase();
   const userAvatar =
     PlaceHolderImages.find((img) => img.id === "main-user-avatar")?.imageUrl ||
     "";
@@ -65,10 +48,10 @@ export default function PerfilPage() {
   }
 
   const menuItems = [
-    { icon: User, text: "Editar Perfil", action: () => {} },
-    { icon: DollarSign, text: "Cadastro de Valores", action: () => {} },
-    { icon: Clock, text: "Tempo de Serviço", action: () => {} },
-    { icon: Users, text: "Cadastro de Funcionários", action: () => {} },
+    { icon: User, text: "Editar Perfil", href: "#" },
+    { icon: Briefcase, text: "Cadastro de Serviços", href: "/servicos" },
+    { icon: Clock, text: "Tempo de Serviço", href: "#" },
+    { icon: Users, text: "Cadastro de Funcionários", href: "#" },
   ];
 
   const themes = [
@@ -99,13 +82,11 @@ export default function PerfilPage() {
                 <ul className="divide-y">
                     {menuItems.map((item, index) => (
                         <li key={index}>
-                            {item.dialog ? item.dialog : (
-                                <button onClick={item.action || undefined} className="flex items-center w-full p-4 text-left hover:bg-accent rounded-lg transition-colors">
-                                    <item.icon className="h-5 w-5 mr-4 text-primary" />
-                                    <span className="flex-1 font-medium">{item.text}</span>
-                                    <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                                </button>
-                            )}
+                            <Link href={item.href} className="flex items-center w-full p-4 text-left hover:bg-accent rounded-lg transition-colors">
+                                <item.icon className="h-5 w-5 mr-4 text-primary" />
+                                <span className="flex-1 font-medium">{item.text}</span>
+                                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                            </Link>
                         </li>
                     ))}
                 </ul>
