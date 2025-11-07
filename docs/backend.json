@@ -267,7 +267,7 @@
           "schema": {
             "$ref": "#/backend/entities/Organization"
           },
-          "description": "Authenticated users can read their own organization's document. The owner has full access."
+          "description": "Org members can read their own org document. The owner can update it. Admins can do anything."
         }
       },
       {
@@ -277,7 +277,7 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores user profile information, including which organization they belong to."
+          "description": "Stores user profile information. Users can read/update their own profile. Admins can read/list all profiles."
         }
       },
       {
@@ -287,7 +287,7 @@
           "schema": {
             "$ref": "#/backend/entities/Client"
           },
-          "description": "Stores clients for a specific organization."
+          "description": "Stores clients for a specific organization. Org members have full access within their org. Admins have full access to all orgs."
         }
       },
       {
@@ -297,7 +297,7 @@
           "schema": {
             "$ref": "#/backend/entities/Employee"
           },
-          "description": "Stores employees for a specific organization."
+          "description": "Stores employees for a specific organization. Org members have full access within their org. Admins have full access to all orgs."
         }
       },
       {
@@ -307,7 +307,7 @@
           "schema": {
             "$ref": "#/backend/entities/Appointment"
           },
-          "description": "Stores appointments for a specific organization."
+          "description": "Stores appointments for a specific organization. Org members have full access within their org. Admins have full access to all orgs."
         }
       },
       {
@@ -317,7 +317,7 @@
           "schema": {
             "$ref": "#/backend/entities/Service"
           },
-          "description": "Stores the different types of services offered by an organization."
+          "description": "Stores services for a specific organization. Org members have full access within their org. Admins have full access to all orgs."
         }
       }
     ]
