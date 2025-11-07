@@ -19,7 +19,8 @@ import { Users } from 'lucide-react';
 type PaymentStatus = "Pago" | "Pendente";
 type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
 
-// Componente isolado para o Card de Pagamento
+// Componente foi movido para fora da renderização de ControlePage
+// para garantir que ele seja um componente React estável e separado.
 function AppointmentPaymentCard({
   appointment,
   onStatusChange,
@@ -88,7 +89,10 @@ function AppointmentPaymentCard({
 
 
 export default function ControlePage() {
-  const [appointments, setAppointments] = useState<Appointment[]>(mockAppointments);
+  const [appointments, setAppointments] = useState<Appointment[]>(mockAppointments.map(appt => {
+    const client = mockClients.find(c => c.id === appt.clientId);
+    return { ...appt, client: client?.name || 'Cliente desconhecido' };
+  }));
   const [selectedClientId, setSelectedClientId] = useState<string | 'all'>('all');
     
   const handlePaymentStatusChange = (id: string, status: PaymentStatus) => {
@@ -146,7 +150,7 @@ export default function ControlePage() {
         {filteredAppointments.length > 0 ? (
             filteredAppointments.map((appt) => (
               <AppointmentPaymentCard
-                key={appt.id}
+                key={appt.id} // A key está no componente de topo, como deve ser.
                 appointment={appt}
                 onStatusChange={handlePaymentStatusChange}
                 onMethodChange={handlePaymentMethodChange}
