@@ -21,9 +21,11 @@ import { ptBR } from "date-fns/locale";
 import Link from "next/link";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
   const { toast } = useToast();
   const { firestore } = useFirebase();
@@ -33,6 +35,7 @@ export default function AgendamentoPage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Start of day
     setDate(today);
+    setIsLoading(false);
   }, []);
 
   const servicesCollection = useMemoFirebase(() => {
@@ -78,14 +81,20 @@ export default function AgendamentoPage() {
             Selecione a Data
           </label>
           <div className="flex justify-center rounded-lg border">
-            <Calendar
-              mode="single"
-              selected={date}
-              onSelect={setDate}
-              className="p-0"
-              locale={ptBR}
-              disabled={(day) => day < new Date(new Date().setDate(new Date().getDate() - 1))}
-            />
+            {isLoading ? (
+                <div className="p-3 flex items-center justify-center w-full h-[300px]">
+                    <Skeleton className="w-full h-full" />
+                </div>
+            ) : (
+                <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={setDate}
+                    className="p-0"
+                    locale={ptBR}
+                    disabled={(day) => day < new Date(new Date().setDate(new Date().getDate() - 1))}
+                />
+            )}
           </div>
         </div>
         
