@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -41,7 +40,8 @@ export default function PerfilPage() {
   useEffect(() => {
     const savedTheme = localStorage.getItem('app-theme') || 'purple';
     setActiveTheme(savedTheme);
-    document.body.className = `theme-${savedTheme} font-body antialiased`;
+    // No need to set it here on mount, the script in layout does it.
+    // document.documentElement.className = 'theme-' + savedTheme;
 
     if (userProfile?.monthlyGoal !== undefined) {
       setMonthlyGoal(userProfile.monthlyGoal.toString());
@@ -50,7 +50,7 @@ export default function PerfilPage() {
 
   const handleThemeChange = (themeName: string) => {
     setActiveTheme(themeName);
-    document.body.className = `theme-${themeName} font-body antialiased`;
+    document.documentElement.className = `theme-${themeName}`;
     localStorage.setItem('app-theme', themeName);
   };
 

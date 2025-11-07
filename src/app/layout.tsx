@@ -17,15 +17,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
         <Script id="theme-loader" strategy="beforeInteractive">
           {`
-            const savedTheme = localStorage.getItem('app-theme') || 'purple';
-            document.documentElement.className = 'theme-' + savedTheme + ' font-body antialiased';
+            (function() {
+              try {
+                const savedTheme = localStorage.getItem('app-theme') || 'purple';
+                document.documentElement.className = 'theme-' + savedTheme;
+              } catch (e) {}
+            })();
           `}
         </Script>
       </head>
