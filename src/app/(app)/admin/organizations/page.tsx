@@ -3,12 +3,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Building, User, Key } from 'lucide-react';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import type { Organization } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import Link from 'next/link';
 
 export default function AdminOrganizationsPage() {
   const { firestore } = useFirebase();
@@ -60,24 +61,26 @@ export default function AdminOrganizationsPage() {
           )}
           {organizations && organizations.length > 0 ? (
             organizations.map((org) => (
-              <Card key={org.id} className="shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-3 text-xl">
-                    <Building size={22} className="text-primary" />
-                    {org.name}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Key size={14} />
-                    <span>ID da Organização: <strong>{org.id}</strong></span>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <User size={14} />
-                    <span>ID do Proprietário: <strong>{org.ownerId}</strong></span>
-                  </div>
-                </CardContent>
-              </Card>
+              <Link key={org.id} href={`/admin/organizations/${org.id}`} className="block">
+                <Card className="shadow-sm transition-all hover:shadow-md hover:border-primary/50 cursor-pointer">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-3 text-xl">
+                      <Building size={22} className="text-primary" />
+                      {org.name}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Key size={14} />
+                      <span>ID da Organização: <strong>{org.id}</strong></span>
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <User size={14} />
+                      <span>ID do Proprietário: <strong>{org.ownerId}</strong></span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
             ))
           ) : !isLoading && (
             <div className="text-center py-10 border-2 border-dashed rounded-lg">
