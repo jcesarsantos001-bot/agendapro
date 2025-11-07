@@ -34,6 +34,9 @@ body {
     --chart-5: 27 87% 67%;
     --chart-received: 140 70% 45%;
     --chart-pending: 0 70% 55%;
+    --chart-pix: 200 80% 50%;
+    --chart-dinheiro: 25 80% 50%;
+    --chart-cartao: 340 80% 50%;
     --radius: 0.5rem;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -71,6 +74,9 @@ body {
     --chart-5: 340 75% 55%;
     --chart-received: 140 70% 40%;
     --chart-pending: 0 70% 50%;
+    --chart-pix: 200 80% 50%;
+    --chart-dinheiro: 25 80% 50%;
+    --chart-cartao: 340 80% 50%;
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;

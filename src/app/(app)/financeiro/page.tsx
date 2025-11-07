@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { financialStats, dailyFinancials, weeklyFinancials, monthlyFinancials, mockTransactions } from "@/lib/placeholder-data";
+import { financialStats, dailyFinancials, weeklyFinancials, monthlyFinancials, mockTransactions, mockAppointments } from "@/lib/placeholder-data";
 import { DollarSign, Goal, Hourglass } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
@@ -17,6 +17,9 @@ import {
   YAxis,
   Tooltip,
   Legend,
+  Pie,
+  PieChart,
+  Cell,
 } from "recharts";
 import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 
@@ -25,6 +28,28 @@ type RevenuePeriod = "day" | "week" | "month";
 export default function FinanceiroPage() {
   const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
   const [totalRevenue, setTotalRevenue] = useState(0);
+
+  const paymentMethodData = useMemo(() => {
+    const totals = mockAppointments.reduce((acc, appt) => {
+      const servicePrice = 75; // Assuming a fixed price for now as it's not in the data
+      if (appt.paymentStatus === 'Pago') {
+        if (appt.paymentMethod === 'Pix') {
+          acc.pix += servicePrice;
+        } else if (appt.paymentMethod === 'Dinheiro') {
+          acc.dinheiro += servicePrice;
+        } else if (appt.paymentMethod === 'Cartão') {
+          acc.cartao += servicePrice;
+        }
+      }
+      return acc;
+    }, { pix: 0, dinheiro: 0, cartao: 0 });
+
+    return [
+      { method: 'Pix', value: totals.pix, fill: 'var(--color-pix)' },
+      { method: 'Dinheiro', value: totals.dinheiro, fill: 'var(--color-dinheiro)' },
+      { method: 'Cartão', value: totals.cartao, fill: 'var(--color-cartao)' },
+    ].filter(item => item.value > 0);
+  }, []);
 
   useEffect(() => {
     const now = new Date();
@@ -50,7 +75,7 @@ export default function FinanceiroPage() {
     setTotalRevenue(revenue);
   }, [revenuePeriod]);
 
-  const chartConfig = {
+  const barChartConfig = {
     received: {
       label: "Recebido",
       color: "hsl(var(--chart-received))",
@@ -59,6 +84,12 @@ export default function FinanceiroPage() {
       label: "Pendente",
       color: "hsl(var(--chart-pending))",
     },
+  };
+  
+  const pieChartConfig = {
+    pix: { label: 'Pix', color: 'hsl(var(--chart-pix))' },
+    dinheiro: { label: 'Dinheiro', color: 'hsl(var(--chart-dinheiro))' },
+    cartao: { label: 'Cartão', color: 'hsl(var(--chart-cartao))' },
   };
 
   const chartData = useMemo(() => {
@@ -124,15 +155,15 @@ export default function FinanceiroPage() {
   }
 
   return (
-    <div className="p-4 md:p-6">
-      <header className="mb-6">
+    <div className="p-4 md:p-6 space-y-6">
+      <header>
         <h1 className="text-3xl font-bold tracking-tight">Visão Financeira</h1>
         <p className="text-muted-foreground">
           Acompanhe suas metas e receitas.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
             <div className="grid gap-1">
@@ -164,7 +195,7 @@ export default function FinanceiroPage() {
         </Card>
       </div>
 
-      <Card className="mb-6">
+      <Card>
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
@@ -186,7 +217,7 @@ export default function FinanceiroPage() {
           <CardTitle>{getChartTitle()}</CardTitle>
         </CardHeader>
         <CardContent className="pl-2">
-          <ChartContainer config={chartConfig} className="h-[250px] w-full">
+          <ChartContainer config={barChartConfig} className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={chartData}
@@ -209,7 +240,7 @@ export default function FinanceiroPage() {
                 <Tooltip
                   cursor={false}
                   content={<ChartTooltipContent 
-                    formatter={(value, name) => [`R$ ${Number(value).toLocaleString('pt-BR')}`, chartConfig[name as keyof typeof chartConfig].label]}
+                    formatter={(value, name) => [`R$ ${Number(value).toLocaleString('pt-BR')}`, barChartConfig[name as keyof typeof barChartConfig].label]}
                     labelFormatter={(label) => {
                       if (revenuePeriod === 'month') return `Em ${label}`;
                       return label;
@@ -228,6 +259,52 @@ export default function FinanceiroPage() {
                   radius={4}
                 />
               </BarChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Receita por Forma de Pagamento</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer config={pieChartConfig} className="h-[250px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Tooltip
+                  cursor={false}
+                  content={<ChartTooltipContent hideLabel formatter={(value, name) => [`${formatCurrency(Number(value))}`, pieChartConfig[name as keyof typeof pieChartConfig].label ]}/>}
+                />
+                <Pie
+                  data={paymentMethodData}
+                  dataKey="value"
+                  nameKey="method"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  labelLine={false}
+                  label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }) => {
+                    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+                    const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
+                    const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
+                    return (
+                      <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central">
+                        {`${(percent * 100).toFixed(0)}%`}
+                      </text>
+                    );
+                  }}
+                >
+                  {paymentMethodData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Pie>
+                <ChartLegend
+                  content={<ChartLegendContent nameKey="method" />}
+                  verticalAlign="bottom"
+                  align="center"
+                />
+              </PieChart>
             </ResponsiveContainer>
           </ChartContainer>
         </CardContent>
