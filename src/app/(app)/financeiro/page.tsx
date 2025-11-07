@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth,
 import { ptBR } from 'date-fns/locale';
 import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from "@/firebase";
 import { collection, query, doc } from "firebase/firestore";
-import type { Appointment, Service, UserProfile, Employee } from "@/lib/types";
+import type { Appointment, Service, UserProfile, Employee, Client } from "@/lib/types";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import Link from 'next/link';
 
@@ -38,13 +39,16 @@ type EnrichedAppointment = Appointment & {
 export default function FinanceiroPage() {
   const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("all");
-  const [currentDate, setCurrentDate] = useState<Date | null>(null);
+  const [currentDate, setCurrentDate] = useState<Date | undefined>(undefined);
   const [isPendingSheetOpen, setIsPendingSheetOpen] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+
 
   const { firestore, user } = useFirebase();
 
   useEffect(() => {
     setCurrentDate(new Date());
+    setIsClient(true);
   }, []);
 
   const userProfileDoc = useMemoFirebase(() => {
@@ -101,7 +105,7 @@ export default function FinanceiroPage() {
   }, [selectedEmployeeId, employees]);
 
   const filteredAppointments = useMemo(() => {
-    if (!currentDate || !appointments || !clients) return [];
+    if (!currentDate || !appointments || !clients || !services) return [];
     
     return appointments.filter(appt => {
       const inInterval = isWithinInterval(parseISO(appt.date), timeInterval);
@@ -211,7 +215,7 @@ export default function FinanceiroPage() {
   const goal = userProfile?.monthlyGoal ?? 10000;
   const progress = Math.min((revenue / goal) * 100, 100);
 
-  if (!currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients) {
+  if (!isClient || !currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients) {
     return (
        <div className="p-4 md:p-6 space-y-6">
         <header>
