@@ -167,7 +167,7 @@ export default function FinanceiroPage() {
   
   const yAxisFormatter = (value: number) => {
     if (value >= 1000) {
-      return `R$${(value / 1000).toFixed(1)}k`;
+      return `R$${(value / 1000).toFixed(0)}k`;
     }
     return `R$${value}`;
   }
@@ -273,19 +273,22 @@ export default function FinanceiroPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
                 data={chartData}
-                layout="vertical"
-                margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
+                margin={{ top: 20, right: 10, left: -10, bottom: 5 }}
               >
                 <XAxis
-                  type="number"
-                  hide
-                />
-                <YAxis
                   dataKey="name"
-                  type="category"
                   tickLine={false}
                   axisLine={false}
-                  tick={false}
+                  tickMargin={8}
+                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                />
+                <YAxis
+                  tickFormatter={yAxisFormatter}
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  width={80}
+                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                 />
                 <Tooltip
                   cursor={false}
@@ -296,10 +299,10 @@ export default function FinanceiroPage() {
                   />}
                 />
                 <Legend content={<ChartLegendContent />} />
-                <Bar dataKey="pix" stackId="a" fill="var(--color-pix)" radius={[4, 0, 0, 4]} />
-                <Bar dataKey="dinheiro" stackId="a" fill="var(--color-dinheiro)" />
-                <Bar dataKey="cartao" stackId="a" fill="var(--color-cartao)" />
-                <Bar dataKey="pending" stackId="a" fill="var(--color-pending)" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="pix" stackId="a" fill="var(--color-pix)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="dinheiro" stackId="a" fill="var(--color-dinheiro)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="cartao" stackId="a" fill="var(--color-cartao)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pending" stackId="a" fill="var(--color-pending)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>
@@ -309,6 +312,3 @@ export default function FinanceiroPage() {
     </div>
   );
 }
-
-
-    
