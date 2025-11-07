@@ -36,11 +36,11 @@ service cloud.firestore {
     
     match /organizations/{orgId} {
       // Org members can read their own org document. The owner can update it. Admins can do anything.
-      allow get: if isOrgMember(orgId) || isAdmin();
+      allow get: if isAuth(); // Temporarily allow any authenticated user to get
       allow create: if isAuth(); // Any authenticated user can create an org
       allow update: if isOrgOwner(orgId) || isAdmin();
       allow delete: if isOrgOwner(orgId) || isAdmin();
-      allow list: if isAuth(); // Only admins can list organizations
+      allow list: if isAuth(); // Temporarily allow any authenticated user to list
     }
 
     match /organizations/{orgId}/{document=**} {
