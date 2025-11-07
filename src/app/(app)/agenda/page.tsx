@@ -6,10 +6,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Clock, Plus, User, Calendar as CalendarIcon } from "lucide-react";
+import { Clock, Plus, User, Calendar as CalendarIcon, History } from "lucide-react";
 import Link from 'next/link';
 import { Calendar } from '@/components/ui/calendar';
-import { format, formatISO } from 'date-fns';
+import { format, formatISO, parseISO, isBefore } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
@@ -44,6 +44,13 @@ export default function AgendaPage() {
   }, [firestore, user, selectedDateString]);
 
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
+  
+  const allAppointmentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/appointments`));
+  }, [firestore, user]);
+  
+  const { data: allAppointments, isLoading: isLoadingAllAppointments } = useCollection<Appointment>(allAppointmentsQuery);
 
   const clientsCollection = useMemoFirebase(() => {
     if(!firestore || !user) return null;
@@ -61,27 +68,34 @@ export default function AgendaPage() {
 
 
   const filteredAppointments = useMemo(() => {
-    if (!appointments || !clients || !services) return [];
+    if (!appointments || !clients || !services || !allAppointments || !date) return [];
     
     return appointments.map(appt => {
         const client = clients.find(c => c.id === appt.clientId);
         const service = services.find(s => s.id === appt.serviceId);
+
+        const lastVisit = allAppointments
+          .filter(a => a.clientId === appt.clientId && isBefore(parseISO(a.date), date))
+          .sort((a, b) => b.date.localeCompare(a.date))
+          [0];
+
         return {
           ...appt,
           clientName: client?.name || 'Cliente desconhecido',
           clientAvatar: client?.avatar || '',
           serviceName: service?.name || 'Serviço desconhecido',
           duration: service?.durationMinutes ? `${service.durationMinutes} min` : 'N/A',
+          lastVisitDate: lastVisit ? format(parseISO(lastVisit.date), 'dd/MM/yyyy') : null,
         };
       }).sort((a, b) => a.time.localeCompare(b.time));
-  }, [appointments, clients, services]);
+  }, [appointments, clients, services, allAppointments, date]);
 
   const formattedSelectedDate = useMemo(() => {
     if (!date) return "Carregando...";
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
 
-  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices;
+  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments;
 
   if (isLoading) {
     return (
@@ -162,7 +176,7 @@ export default function AgendaPage() {
                 <CardContent className="p-4 flex items-start gap-4">
                   <div className="flex flex-col items-center">
                     <p className="font-bold text-lg">{appt.time}</p>
-                    <Separator orientation="vertical" className="h-16 my-1 bg-primary/20 w-[2px]" />
+                    <Separator orientation="vertical" className="h-20 my-1 bg-primary/20 w-[2px]" />
                   </div>
 
                   <div className="flex-1">
@@ -180,6 +194,14 @@ export default function AgendaPage() {
                       </Avatar>
                       <p className="text-sm">{appt.clientName}</p>
                     </div>
+                    
+                    {appt.lastVisitDate && (
+                       <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                          <History size={12} />
+                          <span>Última visita: {appt.lastVisitDate}</span>
+                       </div>
+                    )}
+
                     {appt.description && <p className="text-sm text-muted-foreground mt-2">{appt.description}</p>}
                   </div>
 
@@ -199,3 +221,5 @@ export default function AgendaPage() {
     </div>
   );
 }
+
+    
