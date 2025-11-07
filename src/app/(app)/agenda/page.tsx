@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Clock, Plus, User, Calendar as CalendarIcon, History, Edit, Trash, Save, FileText, Tag, Users, Hourglass } from "lucide-react";
+import { Clock, Plus, User, Calendar as CalendarIcon, History, Edit, Trash, Save, FileText, Tag, Users, Hourglass, Briefcase } from "lucide-react";
 import Link from 'next/link';
 import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO, parse, parseISO, isBefore } from 'date-fns';
@@ -14,7 +14,7 @@ import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import type { Appointment, Client, Service } from '@/lib/types';
+import type { Appointment, Client, Service, Employee } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetClose } from '@/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,6 +36,7 @@ type EnrichedAppointment = Appointment & {
   clientName: string;
   clientAvatar: string;
   serviceName: string;
+  employeeName?: string;
   duration: string;
   lastVisitDate: string | null;
   price: number;
@@ -51,6 +52,7 @@ export default function AgendaPage() {
   const [editedDate, setEditedDate] = useState<Date | undefined>();
   const [editedTime, setEditedTime] = useState<string | undefined>();
   const [editedServiceId, setEditedServiceId] = useState<string | undefined>();
+  const [editedEmployeeId, setEditedEmployeeId] = useState<string | undefined>();
   const [editedDescription, setEditedDescription] = useState<string>('');
 
   const { firestore } = useFirebase();
@@ -68,6 +70,7 @@ export default function AgendaPage() {
         setEditedDate(parseISO(selectedAppointment.date));
         setEditedTime(selectedAppointment.time);
         setEditedServiceId(selectedAppointment.serviceId);
+        setEditedEmployeeId(selectedAppointment.employeeId);
         setEditedDescription(selectedAppointment.description || '');
         setIsSheetOpen(true);
     } else {
@@ -112,12 +115,20 @@ export default function AgendaPage() {
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
+  const employeesCollection = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/employees`);
+  }, [firestore, user]);
+
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
+
   const filteredAppointments = useMemo(() => {
-    if (!appointments || !clients || !services || !allAppointments || !date) return [];
+    if (!appointments || !clients || !services || !allAppointments || !date || !employees) return [];
     
     return appointments.map(appt => {
         const client = clients.find(c => c.id === appt.clientId);
         const service = services.find(s => s.id === appt.serviceId);
+        const employee = employees.find(e => e.id === appt.employeeId);
 
         const lastVisit = allAppointments
           .filter(a => a.clientId === appt.clientId && isBefore(parseISO(a.date), date))
@@ -129,12 +140,13 @@ export default function AgendaPage() {
           clientName: client?.name || 'Cliente desconhecido',
           clientAvatar: client?.avatar || '',
           serviceName: service?.name || 'Serviço desconhecido',
+          employeeName: employee?.name,
           duration: service?.durationMinutes ? `${service.durationMinutes} min` : 'N/A',
           price: service?.price || 0,
           lastVisitDate: lastVisit ? format(parseISO(lastVisit.date), 'dd/MM/yyyy') : null,
         };
       }).sort((a, b) => a.time.localeCompare(b.time));
-  }, [appointments, clients, services, allAppointments, date]);
+  }, [appointments, clients, services, allAppointments, date, employees]);
 
   const editedService = useMemo(() => {
     return services?.find(s => s.id === editedServiceId);
@@ -157,6 +169,7 @@ export default function AgendaPage() {
             date: formatISO(editedDate, { representation: 'date' }),
             time: editedTime,
             serviceId: editedServiceId,
+            employeeId: editedEmployeeId,
             description: editedDescription,
         });
         toast({ title: "Sucesso!", description: "Agendamento atualizado." });
@@ -195,7 +208,7 @@ export default function AgendaPage() {
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
 
-  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments;
+  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments || isLoadingEmployees;
 
   if (isLoading) {
     return (
@@ -281,7 +294,7 @@ export default function AgendaPage() {
                   <CardContent className="p-4 flex items-start gap-4">
                     <div className="flex flex-col items-center">
                       <p className="font-bold text-lg">{appt.time}</p>
-                      <Separator orientation="vertical" className="h-20 my-1 bg-primary/20 w-[2px]" />
+                      <Separator orientation="vertical" className="h-full my-1 bg-primary/20 w-[2px]" />
                     </div>
 
                     <div className="flex-1">
@@ -299,6 +312,13 @@ export default function AgendaPage() {
                         </Avatar>
                         <p className="text-sm">{appt.clientName}</p>
                       </div>
+
+                      {appt.employeeName && (
+                        <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                            <Briefcase size={12} />
+                            <span>{appt.employeeName}</span>
+                        </div>
+                      )}
                       
                       {appt.lastVisitDate && (
                          <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
@@ -358,6 +378,17 @@ export default function AgendaPage() {
                             <div className="flex items-center gap-2"><span className="font-semibold text-primary">Valor: <strong>R$ {editedService.price.toFixed(2)}</strong></span></div>
                         </div>
                     )}
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
+                            <Briefcase size={16} /> Funcionário
+                        </label>
+                        <Select onValueChange={setEditedEmployeeId} value={editedEmployeeId}>
+                            <SelectTrigger><SelectValue placeholder="Selecione o funcionário"/></SelectTrigger>
+                            <SelectContent>
+                                {employees?.map(employee => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
                             <Clock size={16} /> Horário

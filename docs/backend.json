@@ -86,6 +86,10 @@
             "type": "string",
             "description": "Reference to the Client for this appointment."
         },
+        "employeeId": {
+            "type": "string",
+            "description": "Reference to the Employee who will perform the service."
+        },
         "serviceId": {
           "type": "string",
           "description": "Reference to Service. (Relationship: Service 1:N Appointment)"
@@ -333,3 +337,5 @@
     ]
   }
 }
+
+    

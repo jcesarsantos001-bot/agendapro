@@ -1,3 +1,4 @@
+
 export type Appointment = {
   id: string;
   date: string; // ISO Date string
@@ -6,6 +7,7 @@ export type Appointment = {
   clientId: string;
   serviceId: string;
   userId: string;
+  employeeId?: string;
   paymentStatus: "Pago" | "Pendente";
   paymentMethod: "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
 };
@@ -27,6 +29,15 @@ export type Client = {
   userId: string;
 };
 
+export type Employee = {
+  id: string;
+  name: string;
+  role: string;
+  avatar: string;
+  userId: string;
+  commissionPercentage?: number;
+}
+
 export type Transaction = {
     id: string;
     date: string; // ISO 8601 format
@@ -47,3 +58,5 @@ export type FinancialSummary = {
     pending: number;
     total: number;
 }
+
+    

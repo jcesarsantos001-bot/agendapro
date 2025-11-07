@@ -15,20 +15,21 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users, Plus } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users, Plus, Briefcase } from "lucide-react";
 import { format, formatISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
 import { useCollection, useFirebase, useUser, useMemoFirebase } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Service, Client } from "@/lib/types";
+import type { Service, Client, Employee } from "@/lib/types";
 import { generateTimeSlots } from "@/lib/utils";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
   const [selectedClientId, setSelectedClientId] = useState<string | undefined>();
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | undefined>();
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [description, setDescription] = useState('');
   const [isClient, setIsClient] = useState(false);
@@ -59,6 +60,13 @@ export default function AgendamentoPage() {
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
+  const employeesCollection = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/employees`);
+  }, [firestore, user]);
+
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
+
   const selectedService = useMemo(() => {
     if (!selectedServiceId || !services) return undefined;
     return services.find(s => s.id === selectedServiceId);
@@ -87,6 +95,7 @@ export default function AgendamentoPage() {
             time: selectedTime,
             serviceId: selectedServiceId,
             clientId: selectedClientId,
+            employeeId: selectedEmployeeId,
             description,
             paymentStatus: "Pendente",
             paymentMethod: "Nenhum",
@@ -109,7 +118,7 @@ export default function AgendamentoPage() {
     }
   };
   
-  if (!isClient || isLoadingServices || isLoadingClients) {
+  if (!isClient || isLoadingServices || isLoadingClients || isLoadingEmployees) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6">
@@ -218,6 +227,25 @@ export default function AgendamentoPage() {
         </div>
 
         <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
+                <Briefcase size={16} />
+                Funcionário (Opcional)
+            </label>
+            <Select onValueChange={setSelectedEmployeeId} value={selectedEmployeeId}>
+                <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione o funcionário" />
+                </SelectTrigger>
+                <SelectContent>
+                     <SelectItem value="none">Nenhum</SelectItem>
+                    {employees && employees.map(employee => (
+                        <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+
+
+        <div className="space-y-2">
           <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
             <Clock size={16} />
             Escolha o Horário
@@ -255,3 +283,5 @@ export default function AgendamentoPage() {
     </div>
   );
 }
+
+    
