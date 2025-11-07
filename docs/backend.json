@@ -18,6 +18,10 @@
           "type": "string",
           "description": "User's email address.",
           "format": "email"
+        },
+        "monthlyGoal": {
+          "type": "number",
+          "description": "The user's monthly financial goal."
         }
       },
       "required": [

@@ -7,9 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DollarSign, Goal, Hourglass } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
-import { useCollection, useFirebase, useUser, useMemoFirebase } from "@/firebase";
-import { collection, query } from "firebase/firestore";
-import type { Appointment, Service } from "@/lib/types";
+import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from "@/firebase";
+import { collection, query, doc } from "firebase/firestore";
+import type { Appointment, Service, UserProfile } from "@/lib/types";
 
 import {
   Bar,
@@ -34,6 +34,13 @@ export default function FinanceiroPage() {
     // This effect runs only on the client, after hydration
     setCurrentDate(new Date());
   }, []);
+
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const timeInterval = useMemo(() => {
     const now = currentDate || new Date(); // Use current date if available, otherwise fallback
@@ -181,7 +188,7 @@ export default function FinanceiroPage() {
     }
   }
 
-  const goal = 10000;
+  const goal = userProfile?.monthlyGoal ?? 10000;
   const progress = Math.min((financialData.revenue / goal) * 100, 100);
 
   return (

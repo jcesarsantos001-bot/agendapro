@@ -66,6 +66,7 @@ export function SignUpForm() {
             id: user.uid,
             name: data.name,
             email: data.email,
+            monthlyGoal: 10000, // Default monthly goal
         };
         const userDocRef = doc(firestore, 'users', user.uid);
         await setDoc(userDocRef, userProfile);

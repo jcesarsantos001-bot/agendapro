@@ -16,11 +16,14 @@ import {
   Briefcase,
   Clock,
   Users,
+  Goal
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from 'next/link';
-import { useUser, useAuth } from "@/firebase";
+import { useUser, useAuth, useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
+import type { UserProfile } from "@/lib/types";
 
 export default function PerfilPage() {
   const router = useRouter();
@@ -28,6 +31,14 @@ export default function PerfilPage() {
   const [activeTheme, setActiveTheme] = useState("purple");
   const auth = useAuth();
   const { user } = useUser();
+  const { firestore } = useFirebase();
+
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const handleLogout = async () => {
     if (auth) {
@@ -60,6 +71,14 @@ export default function PerfilPage() {
     { name: "green", label: "Verde", color: "bg-green-500" },
     { name: "black", label: "Preto", color: "bg-gray-800" },
   ];
+  
+  const formatCurrency = (value?: number) => {
+    if (value === undefined) return 'N/A';
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }).format(value);
+  };
 
   return (
     <div className="bg-muted/20 min-h-full">
@@ -90,6 +109,20 @@ export default function PerfilPage() {
                         </li>
                     ))}
                 </ul>
+            </CardContent>
+        </Card>
+
+        <Card className="mb-6">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                    <Goal size={20} />
+                    Meta Mensal
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-3xl font-bold text-center p-4">
+                    {formatCurrency(userProfile?.monthlyGoal)}
+                </p>
             </CardContent>
         </Card>
         
