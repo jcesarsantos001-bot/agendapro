@@ -274,7 +274,7 @@ export default function FinanceiroPage() {
               <PieChart>
                 <Tooltip
                   cursor={false}
-                  content={<ChartTooltipContent hideLabel formatter={(value, name) => [`${formatCurrency(Number(value))}`, pieChartConfig[name as keyof typeof pieChartConfig].label ]}/>}
+                  content={<ChartTooltipContent hideLabel formatter={(value, name) => [`${formatCurrency(Number(value))}`, pieChartConfig[name.toLowerCase() as keyof typeof pieChartConfig]?.label ]}/>}
                 />
                 <Pie
                   data={paymentMethodData}
