@@ -7,21 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import {
-  ChevronRight,
   LogOut,
   User,
   Palette,
   Upload,
   Save,
-  Briefcase,
-  Users,
   Goal,
-  Image as ImageIcon
+  ImageIcon
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import Link from 'next/link';
-import { useUser, useAuth, useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useFirebase, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import type { UserProfile } from "@/lib/types";
 import { Input } from "@/components/ui/input";
@@ -31,7 +27,6 @@ export default function PerfilPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [activeTheme, setActiveTheme] = useState("purple");
-  const auth = useAuth();
   const { user } = useUser();
   const { firestore } = useFirebase();
   const [monthlyGoal, setMonthlyGoal] = useState<string>('');
