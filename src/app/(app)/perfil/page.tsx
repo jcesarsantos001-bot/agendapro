@@ -14,7 +14,6 @@ import {
   Upload,
   Save,
   Briefcase,
-  Clock,
   Users,
   Goal
 } from "lucide-react";
@@ -104,7 +103,6 @@ export default function PerfilPage() {
   const menuItems = [
     { icon: User, text: "Editar Perfil", href: "#" },
     { icon: Briefcase, text: "Cadastro de Serviços", href: "/servicos" },
-    { icon: Clock, text: "Tempo de Serviço", href: "#" },
     { icon: Users, text: "Cadastro de Funcionários", href: "#" },
   ];
 
