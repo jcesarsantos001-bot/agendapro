@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Appointment as AppointmentType, Client, Service } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { format, formatISO, parseISO } from 'date-fns';
+import { format, formatISO, parseISO, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
@@ -72,17 +72,24 @@ export default function ControlePage() {
   };
   
   const filteredAppointments = useMemo(() => {
-    if (!appointments || !clients || !services || !selectedDateString) return [];
+    if (!appointments || !clients || !services || !date) return [];
+    
+    const selectedMonthInterval = {
+        start: startOfMonth(date),
+        end: endOfMonth(date),
+    };
 
     return appointments.filter(appt => {
-        const isDateMatch = appt.date === selectedDateString;
-        if (!isDateMatch) return false;
-
-        if (selectedClientId !== 'all') {
-            return appt.clientId === selectedClientId;
+        const appointmentDate = parseISO(appt.date);
+        
+        if (selectedClientId === 'all') {
+            // If viewing all clients, filter by the selected day
+            return appt.date === selectedDateString;
+        } else {
+            // If viewing a specific client, filter by that client and the entire selected month
+            return appt.clientId === selectedClientId && isWithinInterval(appointmentDate, selectedMonthInterval);
         }
 
-        return true;
     }).map(appt => {
       const client = clients.find(c => c.id === appt.clientId);
       const service = services.find(s => s.id === appt.serviceId);
@@ -91,8 +98,12 @@ export default function ControlePage() {
         clientName: client?.name || 'Cliente desconhecido',
         serviceName: service?.name || 'Serviço desconhecido',
       };
-    }).sort((a, b) => b.time.localeCompare(a.time));
-  }, [selectedClientId, selectedDateString, appointments, clients, services]);
+    }).sort((a, b) => {
+        const dateComparison = b.date.localeCompare(a.date);
+        if (dateComparison !== 0) return dateComparison;
+        return b.time.localeCompare(a.time);
+    });
+  }, [selectedClientId, date, selectedDateString, appointments, clients, services]);
   
   if (isLoading || isLoadingAppointments || isLoadingClients || isLoadingServices) {
     return (
