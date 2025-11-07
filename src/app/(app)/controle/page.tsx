@@ -69,7 +69,6 @@ function AppointmentPaymentCard({
           <Select
             value={appointment.paymentMethod}
             onValueChange={(value: PaymentMethod) => onMethodChange(appointment.id, value)}
-            disabled={!isPaid}
           >
             <SelectTrigger>
               <SelectValue placeholder="Forma de Pgto." />
@@ -150,7 +149,7 @@ export default function ControlePage() {
         {filteredAppointments.length > 0 ? (
             filteredAppointments.map((appt) => (
               <AppointmentPaymentCard
-                key={appt.id} // A key está no componente de topo, como deve ser.
+                key={appt.id}
                 appointment={appt}
                 onStatusChange={handlePaymentStatusChange}
                 onMethodChange={handlePaymentMethodChange}
