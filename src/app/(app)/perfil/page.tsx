@@ -106,7 +106,6 @@ export default function PerfilPage() {
   const menuItems = [
     { icon: User, text: "Editar Perfil", href: "#" },
     { icon: Briefcase, text: "Cadastro de Serviços", href: "/servicos" },
-    { icon: Users, text: "Cadastro de Funcionários", href: "#" },
   ];
 
   const themes = [

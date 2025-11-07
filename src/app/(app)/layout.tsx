@@ -1,6 +1,6 @@
 import BottomNav from '@/components/bottom-nav';
 import { Button } from '@/components/ui/button';
-import { Home, Waves, User } from 'lucide-react';
+import { Waves, User } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AppLayout({

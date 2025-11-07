@@ -6,10 +6,9 @@ import {
   CalendarDays,
   Users,
   Wallet,
-  LayoutGrid,
-  User,
   Home,
   PieChart,
+  Briefcase
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,9 +16,8 @@ const navItems = [
   { href: "/dashboard", label: "Início", icon: Home },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/clientes", label: "Clientes", icon: Users },
+  { href: "/funcionarios", label: "Equipe", icon: Briefcase },
   { href: "/financeiro", label: "Financeiro", icon: PieChart },
-  { href: "/controle", label: "Controle", icon: Wallet },
-  { href: "/perfil", label: "Perfil", icon: User },
 ];
 
 export default function BottomNav() {

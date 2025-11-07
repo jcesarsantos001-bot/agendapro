@@ -170,6 +170,40 @@
         "userId"
       ]
     },
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee or staff member.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the employee."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who this employee belongs to (the owner/admin)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Employee's full name."
+        },
+        "role": {
+          "type": "string",
+          "description": "Employee's role or position (e.g., 'Cabeleireiro', 'Manicure')."
+        },
+        "avatar": {
+          "type": "string",
+          "description": "URL to the employee's avatar image."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "role"
+      ]
+    },
     "FinancialSummary": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "title": "FinancialSummary",
@@ -232,6 +266,26 @@
                 {
                     "name": "clientId",
                     "description": "The unique identifier of the client."
+                }
+            ]
+        }
+      },
+      {
+        "path": "/users/{userId}/employees/{employeeId}",
+        "definition": {
+            "entityName": "Employee",
+            "schema": {
+                "$ref": "#/backend/entities/Employee"
+            },
+            "description": "Stores employees for a specific user (owner/admin). Path-based ownership is used.",
+            "params": [
+                {
+                    "name": "userId",
+                    "description": "The unique identifier of the user (owner)."
+                },
+                {
+                    "name": "employeeId",
+                    "description": "The unique identifier of the employee."
                 }
             ]
         }

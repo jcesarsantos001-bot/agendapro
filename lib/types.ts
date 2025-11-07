@@ -28,6 +28,14 @@ export type Client = {
   userId: string;
 };
 
+export type Employee = {
+  id: string;
+  name: string;
+  role: string;
+  avatar: string;
+  userId: string;
+}
+
 export type Transaction = {
     id: string;
     date: string; // ISO 8601 format
@@ -41,4 +49,10 @@ export type UserProfile = {
     name: string;
     email: string;
     monthlyGoal?: number;
+}
+
+export type FinancialSummary = {
+    received: number;
+    pending: number;
+    total: number;
 }

@@ -26,6 +26,10 @@ service cloud.firestore {
     	allow get, list, create, update, delete: if isOwner(userId);
     }
 
+    match /users/{userId}/employees/{employeeId} {
+      allow get, list, create, update, delete: if isOwner(userId);
+    }
+
     match /users/{userId}/appointments/{appointmentId} {
       allow get, list, create, update, delete: if isOwner(userId);
     }

@@ -1,0 +1,120 @@
+
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft, User, Briefcase } from 'lucide-react';
+import Link from 'next/link';
+import { useFirebase, useUser } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+
+export default function NovoFuncionarioPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const { firestore } = useFirebase();
+  const { user } = useUser();
+
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (!firestore || !user || isSaving) return;
+
+    setIsSaving(true);
+
+    if (!name.trim() || !role.trim()) {
+        toast({
+            variant: "destructive",
+            title: 'Campos obrigatórios',
+            description: 'Por favor, insira o nome e o cargo do funcionário.',
+        });
+        setIsSaving(false);
+        return;
+    }
+
+    try {
+        const employeesCollection = collection(firestore, `users/${user.uid}/employees`);
+        // Math.random() is now called only on the client during the click event
+        await addDoc(employeesCollection, {
+            name,
+            role,
+            userId: user.uid,
+            avatar: `https://picsum.photos/seed/${Math.random()}/100/100`, // Placeholder avatar
+            createdAt: serverTimestamp()
+        });
+
+        toast({
+          title: 'Funcionário Salvo!',
+          description: `${name} foi adicionado(a) à sua equipe.`,
+        });
+
+        router.push('/funcionarios');
+    } catch (error) {
+        console.error("Erro ao salvar funcionário: ", error);
+        toast({
+            variant: "destructive",
+            title: 'Erro ao Salvar',
+            description: 'Não foi possível salvar o funcionário. Verifique as permissões do Firestore.',
+        });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const isFormValid = name && role;
+
+  return (
+    <div className="p-4 md:p-6">
+      <header className="mb-6 flex items-center gap-4">
+        <Button asChild variant="ghost" size="icon">
+          <Link href="/funcionarios">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </Button>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Novo Funcionário</h1>
+          <p className="text-muted-foreground">
+            Adicione as informações do membro da equipe.
+          </p>
+        </div>
+      </header>
+
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Label htmlFor="name" className="flex items-center gap-2 text-muted-foreground">
+            <User size={16} />
+            Nome do Funcionário
+          </Label>
+          <Input
+            id="name"
+            placeholder="Nome completo"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="role" className="flex items-center gap-2 text-muted-foreground">
+            <Briefcase size={16} />
+            Cargo
+          </Label>
+          <Input
+            id="role"
+            placeholder="Ex: Cabeleireiro(a)"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+          />
+        </div>
+
+        <Button onClick={handleSave} className="w-full py-6 text-lg" disabled={!isFormValid || isSaving}>
+          {isSaving ? 'Salvando...' : 'Salvar Funcionário'}
+        </Button>
+      </div>
+    </div>
+  );
+}
