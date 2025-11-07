@@ -4,7 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { Appointment as AppointmentType, Client, Service, FinancialSummary } from "@/lib/types";
+import type { Appointment as AppointmentType, Client, Service, FinancialSummary, Employee } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO, parseISO, startOfMonth, endOfMonth, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
@@ -12,9 +12,9 @@ import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
 import { collection, doc, updateDoc, query, where } from 'firebase/firestore';
-import { DollarSign, TrendingUp, TrendingDown, CircleDollarSign, Users } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, CircleDollarSign, Users, Briefcase } from 'lucide-react';
 
-type EnrichedAppointment = AppointmentType & { clientName?: string, serviceName?: string, price?: number };
+type EnrichedAppointment = AppointmentType & { clientName?: string, serviceName?: string, employeeName?: string, price?: number };
 type FilterType = 'day' | 'month';
 
 const FinancialSummaryCard = ({ summary }: { summary: FinancialSummary }) => {
@@ -104,6 +104,13 @@ export default function ControlePage() {
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
+  const employeesCollection = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/employees`);
+  }, [firestore, user]);
+
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
+
   const handleStatusChange = async (appointmentId: string, newStatus: "Pago" | "Pendente", newMethod: "Pix" | "Dinheiro" | "Cartão" | "Nenhum") => {
     if (!firestore || !user) return;
     const appointmentRef = doc(firestore, `users/${user.uid}/appointments`, appointmentId);
@@ -118,7 +125,7 @@ export default function ControlePage() {
   };
   
   const filteredAppointments = useMemo(() => {
-    if (!appointments || !clients || !services || !date) return [];
+    if (!appointments || !clients || !services || !date || !employees) return [];
     
     let interval;
     if (filterType === 'month') {
@@ -136,10 +143,12 @@ export default function ControlePage() {
     }).map(appt => {
       const client = clients.find(c => c.id === appt.clientId);
       const service = services.find(s => s.id === appt.serviceId);
+      const employee = employees.find(e => e.id === appt.employeeId);
       return { 
         ...appt, 
         clientName: client?.name || 'Cliente desconhecido',
         serviceName: service?.name || 'Serviço desconhecido',
+        employeeName: employee?.name,
         price: service?.price || 0,
       };
     }).sort((a, b) => {
@@ -147,7 +156,7 @@ export default function ControlePage() {
         if (dateComparison !== 0) return dateComparison;
         return b.time.localeCompare(a.time);
     });
-  }, [filterType, date, selectedClientId, appointments, clients, services]);
+  }, [filterType, date, selectedClientId, appointments, clients, services, employees]);
 
   const financialSummary = useMemo(() => {
     const summary: FinancialSummary = { received: 0, pending: 0, total: 0 };
@@ -162,7 +171,7 @@ export default function ControlePage() {
     return summary;
   }, [filteredAppointments]);
   
-  if (!isClient || isLoadingAppointments || isLoadingClients || isLoadingServices) {
+  if (!isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingEmployees) {
     return (
       <div className="p-4 md:p-6">
         <header className="mb-6 space-y-4">
@@ -249,8 +258,14 @@ export default function ControlePage() {
                 <Card key={appt.id}>
                     <CardHeader className="pb-4">
                         <div className="flex justify-between items-start">
-                          <div>
+                          <div className="space-y-1">
                               <CardTitle className="text-base">{appt.clientName}</CardTitle>
+                              {appt.employeeName && (
+                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                    <Briefcase size={12} />
+                                    <span>{appt.employeeName}</span>
+                                </div>
+                              )}
                               <CardDescription>{format(parseISO(appt.date), 'dd/MM/yyyy')} às {appt.time}</CardDescription>
                           </div>
                           <p className="font-bold text-lg">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(appt.price || 0)}</p>
