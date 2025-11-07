@@ -15,7 +15,8 @@ import {
   Save,
   Briefcase,
   Users,
-  Goal
+  Goal,
+  Image as ImageIcon
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -145,11 +146,16 @@ export default function PerfilPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">Faça o upload da logo que será exibida no topo do app.</p>
-                <Button variant="outline" className="w-full">
-                    <Upload className="mr-2 h-4 w-4" />
-                    Enviar Imagem
-                </Button>
+              <div className="flex items-center justify-center w-full">
+                <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-48 border-2 border-border border-dashed rounded-lg cursor-pointer bg-card hover:bg-accent">
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <ImageIcon className="w-10 h-10 mb-4 text-muted-foreground" />
+                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
+                        <p className="text-xs text-muted-foreground">PNG, JPG (MAX. 800x400px)</p>
+                    </div>
+                    <input id="dropzone-file" type="file" className="hidden" />
+                </label>
+            </div> 
             </CardContent>
         </Card>
 
