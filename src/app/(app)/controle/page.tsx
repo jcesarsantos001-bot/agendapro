@@ -1,30 +1,15 @@
 
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { mockAppointments, mockClients } from '@/lib/placeholder-data';
 import type { Appointment as AppointmentType } from "@/lib/placeholder-data";
-import { Users, Calendar as CalendarIcon } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
-import { format, formatISO } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 
 export default function ControlePage() {
   const [appointments, setAppointments] = useState<AppointmentType[]>([]);
-  const [selectedClientId, setSelectedClientId] = useState<string | 'all'>('all');
-  const [date, setDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     // Enrich appointments with client names.
@@ -35,20 +20,6 @@ export default function ControlePage() {
     setAppointments(allAppointments);
   }, []);
 
-  const filteredAppointments = useMemo(() => {
-    let filtered = appointments;
-
-    if (selectedClientId !== 'all') {
-      filtered = filtered.filter(appt => appt.clientId === selectedClientId);
-    }
-
-    if (date) {
-        const selectedDateString = formatISO(date, { representation: 'date' });
-        filtered = filtered.filter(appt => appt.date === selectedDateString);
-    }
-
-    return filtered;
-  }, [appointments, selectedClientId, date]);
 
   return (
     <div className="p-4 md:p-6">
@@ -59,59 +30,11 @@ export default function ControlePage() {
             Gerencie o status de pagamento dos seus atendimentos.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
-                    <Users size={16} />
-                    Filtrar por Cliente
-                </label>
-                <Select onValueChange={setSelectedClientId} value={selectedClientId}>
-                    <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Selecione um cliente" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todos os Clientes</SelectItem>
-                        {mockClients.map(client => (
-                            <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-            <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
-                    <CalendarIcon size={16} />
-                    Filtrar por Dia
-                </label>
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <Button
-                        variant={"outline"}
-                        className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !date && "text-muted-foreground"
-                        )}
-                        >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date ? format(date, "PPP", { locale: ptBR }) : <span>Selecione uma data</span>}
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                        <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={setDate}
-                        initialFocus
-                        locale={ptBR}
-                        />
-                    </PopoverContent>
-                </Popover>
-            </div>
-        </div>
       </header>
 
       <div className="space-y-4">
-        {filteredAppointments.length > 0 ? (
-            filteredAppointments.map((appt) => {
+        {appointments.length > 0 ? (
+            appointments.map((appt) => {
               const isPaid = appt.paymentStatus === 'Pago';
               return (
                 <Card key={appt.id}>
@@ -143,7 +66,7 @@ export default function ControlePage() {
             })
         ) : (
           <div className="text-center py-10 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground">Nenhum atendimento encontrado para os filtros selecionados.</p>
+            <p className="text-muted-foreground">Nenhum atendimento encontrado.</p>
           </div>
         )}
       </div>
