@@ -36,12 +36,6 @@ export default function LoginPage() {
                   Recuperar
                 </a>
               </p>
-              <p>
-                Não tem uma conta?{" "}
-                <Link href="/signup" className="font-semibold text-primary hover:underline">
-                  Cadastre-se
-                </Link>
-              </p>
             </div>
           </CardContent>
         </Card>
