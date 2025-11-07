@@ -1,9 +1,11 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,8 +19,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
-import { useAuth, initiateEmailSignIn, useUser } from "@/firebase";
+import { useState, useEffect } from "react";
+import { useAuth, useUser } from "@/firebase";
 
 const FormSchema = z.object({
   email: z.string().email({
@@ -34,7 +36,7 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
   const auth = useAuth();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
 
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -48,19 +50,17 @@ export function LoginForm() {
     if (!auth) return;
 
     try {
-      // We are not awaiting this, the useUser() hook will take care of the user state
-      // and redirecting.
-      initiateEmailSignIn(auth, data.email, data.password)
+      await signInWithEmailAndPassword(auth, data.email, data.password);
       toast({
         title: "Login bem-sucedido!",
         description: "Redirecionando para sua agenda.",
       });
-      // The redirect is handled by the auth state listener
+      // The redirect is handled by the auth state listener now
       router.push("/agenda");
 
     } catch (error: any) {
       let description = "Ocorreu um erro ao tentar fazer login.";
-      if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+      if (error.code === 'auth/invalid-credential') {
         description = "Email ou senha incorretos. Por favor, tente novamente.";
       }
       toast({
@@ -71,10 +71,15 @@ export function LoginForm() {
     }
   }
 
-  // Redirect if user is already logged in
-  if (user) {
-    router.replace('/agenda');
-    return null; // Render nothing while redirecting
+  useEffect(() => {
+    if (!isUserLoading && user) {
+        router.replace('/agenda');
+    }
+  }, [user, isUserLoading, router]);
+
+  // Render nothing or a loader while checking auth state and redirecting
+  if (isUserLoading || user) {
+    return null; 
   }
 
   return (
@@ -121,8 +126,8 @@ export function LoginForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full text-lg py-6">
-          Entrar
+        <Button type="submit" className="w-full text-lg py-6" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? "Entrando..." : "Entrar"}
         </Button>
       </form>
     </Form>
