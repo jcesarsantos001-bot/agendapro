@@ -4,12 +4,12 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DollarSign, Goal, Hourglass } from "lucide-react";
+import { DollarSign, Goal, Hourglass, Briefcase } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
 import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from "@/firebase";
 import { collection, query, doc } from "firebase/firestore";
-import type { Appointment, Service, UserProfile } from "@/lib/types";
+import type { Appointment, Service, UserProfile, Employee } from "@/lib/types";
 
 import {
   Bar,
@@ -27,6 +27,7 @@ type RevenuePeriod = "day" | "week" | "month";
 
 export default function FinanceiroPage() {
   const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("all");
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   const { firestore, user } = useFirebase();
@@ -42,6 +43,13 @@ export default function FinanceiroPage() {
   }, [firestore, user]);
 
   const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+
+  const employeesCollection = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/employees`);
+  }, [firestore, user]);
+
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
   const timeInterval = useMemo(() => {
     const now = currentDate || new Date(); // Use current date if available, otherwise fallback
@@ -71,9 +79,11 @@ export default function FinanceiroPage() {
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   const financialData = useMemo(() => {
-    const filteredAppointments = appointments?.filter(appt => 
-      currentDate ? isWithinInterval(parseISO(appt.date), timeInterval) : false
-    ) || [];
+    const filteredAppointments = appointments?.filter(appt => {
+      const inInterval = currentDate ? isWithinInterval(parseISO(appt.date), timeInterval) : false;
+      const employeeMatches = selectedEmployeeId === 'all' || appt.employeeId === selectedEmployeeId;
+      return inInterval && employeeMatches;
+    }) || [];
 
     const revenue = filteredAppointments
       .filter(t => t.paymentStatus === 'Pago')
@@ -90,7 +100,7 @@ export default function FinanceiroPage() {
       }, 0);
 
     return { revenue, pending };
-  }, [timeInterval, currentDate, appointments, services]);
+  }, [timeInterval, currentDate, appointments, services, selectedEmployeeId]);
 
   const barChartConfig = {
     pix: { label: "Pix", color: "hsl(var(--chart-pix))" },
@@ -102,9 +112,11 @@ export default function FinanceiroPage() {
   const chartData = useMemo(() => {
     if (!appointments || !services || !currentDate) return [];
 
-    const filteredAppointments = appointments.filter(appt => 
-        isWithinInterval(parseISO(appt.date), timeInterval)
-    );
+    const filteredAppointments = appointments.filter(appt => {
+        const inInterval = isWithinInterval(parseISO(appt.date), timeInterval);
+        const employeeMatches = selectedEmployeeId === 'all' || appt.employeeId === selectedEmployeeId;
+        return inInterval && employeeMatches;
+    });
 
     const data = {
         pix: 0,
@@ -143,7 +155,7 @@ export default function FinanceiroPage() {
 
     return [{ name: dataKey, ...data }];
 
-  }, [revenuePeriod, timeInterval, currentDate, appointments, services]);
+  }, [revenuePeriod, timeInterval, currentDate, appointments, services, selectedEmployeeId]);
 
 
   const getRevenueTitle = () => {
@@ -183,17 +195,30 @@ export default function FinanceiroPage() {
         return 'Receita por Pagamento (Mês)';
     }
   }
+  
+  const selectedEmployeeName = useMemo(() => {
+    if (selectedEmployeeId === 'all' || !employees) {
+        return 'Visão Geral';
+    }
+    return employees.find(e => e.id === selectedEmployeeId)?.name || 'Visão Geral';
+  }, [selectedEmployeeId, employees]);
+
 
   const goal = userProfile?.monthlyGoal ?? 10000;
   const progress = Math.min((financialData.revenue / goal) * 100, 100);
 
-  if (!currentDate || isLoadingAppointments || isLoadingServices) {
+  if (!currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees) {
     return (
        <div className="p-4 md:p-6 space-y-6">
         <header>
           <Skeleton className="h-9 w-3/4 mb-2" />
           <Skeleton className="h-5 w-1/2" />
         </header>
+
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Skeleton className="h-24 w-full" />
@@ -211,26 +236,44 @@ export default function FinanceiroPage() {
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Visão Financeira</h1>
         <p className="text-muted-foreground">
-          Acompanhe suas metas e receitas.
+          Acompanhe as metas e receitas da sua equipe.
         </p>
       </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Select defaultValue="month" onValueChange={(value: RevenuePeriod) => setRevenuePeriod(value)}>
+            <SelectTrigger>
+            <SelectValue placeholder="Período" />
+            </SelectTrigger>
+            <SelectContent>
+            <SelectItem value="day">Hoje</SelectItem>
+            <SelectItem value="week">Semana</SelectItem>
+            <SelectItem value="month">Mês</SelectItem>
+            </SelectContent>
+        </Select>
+        <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId}>
+            <SelectTrigger>
+                <Briefcase className="h-4 w-4 mr-2 text-muted-foreground"/>
+                <SelectValue placeholder="Filtrar por funcionário" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">Visão Geral</SelectItem>
+                {employees?.map(employee => (
+                    <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+      </div>
+
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
             <div className="grid gap-1">
               <CardTitle className="text-sm font-medium">{getRevenueTitle()}</CardTitle>
+              <CardDescription className="text-xs">{selectedEmployeeName}</CardDescription>
             </div>
-            <Select defaultValue="month" onValueChange={(value: RevenuePeriod) => setRevenuePeriod(value)}>
-              <SelectTrigger className="w-24 h-8 text-xs">
-                <SelectValue placeholder="Período" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="day">Hoje</SelectItem>
-                <SelectItem value="week">Semana</SelectItem>
-                <SelectItem value="month">Mês</SelectItem>
-              </SelectContent>
-            </Select>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(financialData.revenue)}</div>
@@ -238,7 +281,10 @@ export default function FinanceiroPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pagamentos Pendentes</CardTitle>
+             <div className="grid gap-1">
+                <CardTitle className="text-sm font-medium">Pagamentos Pendentes</CardTitle>
+                <CardDescription className="text-xs">{selectedEmployeeName}</CardDescription>
+              </div>
             <Hourglass className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -247,26 +293,29 @@ export default function FinanceiroPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between items-center">
-            <div>
-              <CardTitle className="flex items-center gap-2"><Goal size={20}/> Meta Mensal</CardTitle>
-              <CardDescription>
-                Progresso para a meta de {formatCurrency(goal)}
-              </CardDescription>
+      {selectedEmployeeId === 'all' && (
+        <Card>
+            <CardHeader>
+            <div className="flex justify-between items-center">
+                <div>
+                <CardTitle className="flex items-center gap-2"><Goal size={20}/> Meta Mensal</CardTitle>
+                <CardDescription>
+                    Progresso para a meta de {formatCurrency(goal)}
+                </CardDescription>
+                </div>
+                <span className="font-bold text-primary text-lg">{progress.toFixed(0)}%</span>
             </div>
-            <span className="font-bold text-primary text-lg">{progress.toFixed(0)}%</span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Progress value={progress} className="h-3" />
-        </CardContent>
-      </Card>
+            </CardHeader>
+            <CardContent>
+            <Progress value={progress} className="h-3" />
+            </CardContent>
+        </Card>
+      )}
       
       <Card>
         <CardHeader>
           <CardTitle>{getChartTitle()}</CardTitle>
+          <CardDescription>{selectedEmployeeName}</CardDescription>
         </CardHeader>
         <CardContent className="pl-2">
           <ChartContainer config={barChartConfig} className="h-[250px] w-full">
