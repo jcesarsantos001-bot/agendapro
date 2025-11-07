@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, User, Briefcase, MoreHorizontal, Edit, Trash } from 'lucide-react';
+import { Plus, User, Briefcase, MoreHorizontal, Edit, Trash, Percent } from 'lucide-react';
 import Link from 'next/link';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
 import { collection, deleteDoc, doc } from 'firebase/firestore';
@@ -132,6 +133,12 @@ export default function FuncionariosPage() {
                           <Briefcase size={14} />
                           <span>{employee.role}</span>
                       </div>
+                       {employee.commissionPercentage !== undefined && (
+                        <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                            <Percent size={14} />
+                            <span>Comissão: <strong>{employee.commissionPercentage}%</strong></span>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>

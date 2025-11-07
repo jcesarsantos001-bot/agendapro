@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, User, Briefcase, Loader2 } from 'lucide-react';
+import { ArrowLeft, User, Briefcase, Loader2, Percent } from 'lucide-react';
 import Link from 'next/link';
 import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
@@ -22,6 +23,7 @@ export default function EditarFuncionarioPage() {
 
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
+  const [commission, setCommission] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const employeeId = Array.isArray(id) ? id[0] : id;
@@ -37,6 +39,7 @@ export default function EditarFuncionarioPage() {
     if (employee) {
       setName(employee.name);
       setRole(employee.role);
+      setCommission(employee.commissionPercentage?.toString() || '');
     }
   }, [employee]);
 
@@ -52,11 +55,22 @@ export default function EditarFuncionarioPage() {
         return;
     }
 
+    const commissionPercentage = commission ? Number(commission) : 0;
+    if (commissionPercentage < 0 || commissionPercentage > 100) {
+        toast({
+            variant: "destructive",
+            title: 'Comissão Inválida',
+            description: 'A porcentagem de comissão deve ser entre 0 e 100.',
+        });
+        return;
+    }
+
     setIsSaving(true);
     try {
       await updateDoc(employeeDocRef, {
         name,
         role,
+        commissionPercentage: commissionPercentage,
       });
 
       toast({
@@ -95,6 +109,10 @@ export default function EditarFuncionarioPage() {
                 <Skeleton className="h-10 w-full rounded-md" />
             </div>
             <div className="space-y-2">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-10 w-full rounded-md" />
+            </div>
+             <div className="space-y-2">
                 <Skeleton className="h-5 w-32" />
                 <Skeleton className="h-10 w-full rounded-md" />
             </div>
@@ -156,6 +174,20 @@ export default function EditarFuncionarioPage() {
             placeholder="Ex: Cabeleireiro(a)"
             value={role}
             onChange={(e) => setRole(e.target.value)}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="commission" className="flex items-center gap-2 text-muted-foreground">
+            <Percent size={16} />
+            Comissão por Serviço (%)
+          </Label>
+          <Input
+            id="commission"
+            type="number"
+            placeholder="Ex: 50"
+            value={commission}
+            onChange={(e) => setCommission(e.target.value)}
           />
         </div>
 

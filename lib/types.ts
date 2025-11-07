@@ -34,6 +34,7 @@ export type Employee = {
   role: string;
   avatar: string;
   userId: string;
+  commissionPercentage?: number;
 }
 
 export type Transaction = {

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, User, Briefcase } from 'lucide-react';
+import { ArrowLeft, User, Briefcase, Percent } from 'lucide-react';
 import Link from 'next/link';
 import { useFirebase, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -20,6 +20,7 @@ export default function NovoFuncionarioPage() {
 
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
+  const [commission, setCommission] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
@@ -36,6 +37,17 @@ export default function NovoFuncionarioPage() {
         setIsSaving(false);
         return;
     }
+    
+    const commissionPercentage = commission ? Number(commission) : 0;
+    if (commissionPercentage < 0 || commissionPercentage > 100) {
+        toast({
+            variant: "destructive",
+            title: 'Comissão Inválida',
+            description: 'A porcentagem de comissão deve ser entre 0 e 100.',
+        });
+        setIsSaving(false);
+        return;
+    }
 
     try {
         const employeesCollection = collection(firestore, `users/${user.uid}/employees`);
@@ -43,6 +55,7 @@ export default function NovoFuncionarioPage() {
         await addDoc(employeesCollection, {
             name,
             role,
+            commissionPercentage: commissionPercentage,
             userId: user.uid,
             avatar: `https://picsum.photos/seed/${Math.random()}/100/100`, // Placeholder avatar
             createdAt: serverTimestamp()
@@ -108,6 +121,20 @@ export default function NovoFuncionarioPage() {
             placeholder="Ex: Cabeleireiro(a)"
             value={role}
             onChange={(e) => setRole(e.target.value)}
+          />
+        </div>
+        
+        <div className="space-y-2">
+          <Label htmlFor="commission" className="flex items-center gap-2 text-muted-foreground">
+            <Percent size={16} />
+            Comissão por Serviço (%)
+          </Label>
+          <Input
+            id="commission"
+            type="number"
+            placeholder="Ex: 50"
+            value={commission}
+            onChange={(e) => setCommission(e.target.value)}
           />
         </div>
 

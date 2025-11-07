@@ -195,6 +195,10 @@
         "avatar": {
           "type": "string",
           "description": "URL to the employee's avatar image."
+        },
+        "commissionPercentage": {
+            "type": "number",
+            "description": "The commission percentage the employee earns per service."
         }
       },
       "required": [
