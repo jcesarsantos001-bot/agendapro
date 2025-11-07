@@ -7,7 +7,7 @@ body {
 }
 
 @layer base {
-  :root {
+  :root, .theme-purple {
     --background: 0 0% 96.1%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
@@ -20,7 +20,7 @@ body {
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 67% 97%;
+    --accent: 270 60% 97%;
     --accent-foreground: 270 50% 30%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -47,6 +47,29 @@ body {
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
+
+  .theme-blue {
+    --primary: 217 91% 60%;
+    --ring: 217 91% 70%;
+    --accent: 217 91% 97%;
+    --accent-foreground: 217 91% 30%;
+  }
+
+  .theme-green {
+    --primary: 142 76% 36%;
+    --ring: 142 76% 46%;
+    --accent: 142 76% 97%;
+    --accent-foreground: 142 76% 15%;
+  }
+  
+  .theme-black {
+    --primary: 240 5% 25%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 240 5% 45%;
+    --accent: 240 5% 97%;
+    --accent-foreground: 240 5% 15%;
+  }
+
   .dark {
     --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
@@ -60,7 +83,7 @@ body {
     --secondary-foreground: 0 0% 98%;
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 0 0% 63.9%;
-    --accent: 240 67% 10%;
+    --accent: 270 60% 10%;
     --accent-foreground: 270 50% 80%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
@@ -85,6 +108,28 @@ body {
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark.theme-blue {
+    --primary: 217 91% 60%;
+    --ring: 217 91% 70%;
+    --accent: 217 91% 10%;
+    --accent-foreground: 217 91% 80%;
+  }
+
+  .dark.theme-green {
+    --primary: 142 76% 36%;
+    --ring: 142 76% 46%;
+    --accent: 142 76% 10%;
+    --accent-foreground: 142 76% 80%;
+  }
+
+  .dark.theme-black {
+    --primary: 0 0% 80%;
+    --primary-foreground: 240 10% 3.9%;
+    --ring: 0 0% 90%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 90%;
   }
 }
 

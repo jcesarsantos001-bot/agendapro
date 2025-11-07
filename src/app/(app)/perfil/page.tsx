@@ -19,7 +19,7 @@ import {
   Goal
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from 'next/link';
 import { useUser, useAuth, useFirebase, useDoc, useMemoFirebase } from "@/firebase";
 import { doc, updateDoc } from "firebase/firestore";
@@ -44,10 +44,21 @@ export default function PerfilPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   useEffect(() => {
+    // Load theme from local storage on mount
+    const savedTheme = localStorage.getItem('app-theme') || 'purple';
+    setActiveTheme(savedTheme);
+    document.body.className = `theme-${savedTheme}`;
+
     if (userProfile?.monthlyGoal !== undefined) {
       setMonthlyGoal(userProfile.monthlyGoal.toString());
     }
   }, [userProfile]);
+
+  const handleThemeChange = (themeName: string) => {
+    setActiveTheme(themeName);
+    document.body.className = `theme-${themeName}`;
+    localStorage.setItem('app-theme', themeName);
+  };
 
 
   const handleLogout = async () => {
@@ -78,7 +89,7 @@ export default function PerfilPage() {
 
       toast({
           title: "Alterações Salvas!",
-          description: "Sua meta mensal e configurações de aparência foram atualizadas."
+          description: "Sua meta mensal foi atualizada."
       })
     } catch(error) {
        toast({
@@ -188,7 +199,7 @@ export default function PerfilPage() {
                     {themes.map((theme) => (
                         <div key={theme.name} className="flex flex-col items-center gap-2">
                             <button
-                                onClick={() => setActiveTheme(theme.name)}
+                                onClick={() => handleThemeChange(theme.name)}
                                 className={`h-10 w-10 rounded-full ${theme.color} border-2 ${
                                     activeTheme === theme.name ? 'border-primary ring-2 ring-primary/50' : 'border-transparent'
                                 } transition-all`}
