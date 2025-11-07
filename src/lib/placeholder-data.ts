@@ -1,5 +1,5 @@
 
-import { subDays, formatISO, addDays } from "date-fns";
+import { subDays, formatISO, addDays, parseISO as parseISOString } from "date-fns";
 
 export type Appointment = {
   id: string;
@@ -38,14 +38,15 @@ export type Transaction = {
     status: 'received' | 'pending';
 };
 
-const today = new Date();
-const yesterday = subDays(today, 1);
-const tomorrow = addDays(today, 1);
+const baseDate = "2024-07-28";
+const today = formatISO(parseISOString(baseDate), { representation: 'date' });
+const yesterday = formatISO(subDays(parseISOString(baseDate), 1), { representation: 'date' });
+const tomorrow = formatISO(addDays(parseISOString(baseDate), 1), { representation: 'date' });
 
 export const mockAppointments: Appointment[] = [
   {
     id: "1",
-    date: formatISO(today, { representation: 'date' }),
+    date: today,
     time: "09:00",
     title: "Reunião de Alinhamento",
     client: "Ana Costa",
@@ -58,7 +59,7 @@ export const mockAppointments: Appointment[] = [
   },
   {
     id: "2",
-    date: formatISO(today, { representation: 'date' }),
+    date: today,
     time: "10:30",
     title: "Sessão de Terapia",
     client: "Carlos Souza",
@@ -71,7 +72,7 @@ export const mockAppointments: Appointment[] = [
   },
   {
     id: "3",
-    date: formatISO(yesterday, { representation: 'date' }),
+    date: yesterday,
     time: "14:00",
     title: "Consulta de Rotina",
     client: "Beatriz Lima",
@@ -84,7 +85,7 @@ export const mockAppointments: Appointment[] = [
   },
   {
     id: "4",
-    date: formatISO(tomorrow, { representation: 'date' }),
+    date: tomorrow,
     time: "16:00",
     title: "Primeira Consulta",
     client: "Daniel Alves",
@@ -97,7 +98,7 @@ export const mockAppointments: Appointment[] = [
   },
     {
     id: "5",
-    date: formatISO(today, { representation: 'date' }),
+    date: today,
     time: "15:00",
     title: "Retorno",
     client: "Fernanda Dias",
