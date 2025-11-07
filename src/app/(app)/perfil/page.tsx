@@ -13,6 +13,7 @@ import {
   Upload,
   Save,
   Goal,
+  Camera,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -101,10 +102,15 @@ export default function PerfilPage() {
         </header>
         
         <div className="flex flex-col items-center mb-8">
-            <Avatar className="h-24 w-24 mb-4 border-4 border-primary/50 shadow-lg">
-                <AvatarImage src={user?.photoURL || ''} data-ai-hint="person portrait" />
-                <AvatarFallback className="text-4xl"><User /></AvatarFallback>
-            </Avatar>
+            <div className="relative group">
+                <Avatar className="h-24 w-24 mb-4 border-4 border-primary/50 shadow-lg">
+                    <AvatarImage src={user?.photoURL || ''} data-ai-hint="person portrait" />
+                    <AvatarFallback className="text-4xl"><User /></AvatarFallback>
+                </Avatar>
+                <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                    <Camera className="h-8 w-8 text-white" />
+                </div>
+            </div>
             <h2 className="text-2xl font-semibold">{user?.displayName || 'Usuário'}</h2>
             <p className="text-muted-foreground">{user?.email}</p>
         </div>
