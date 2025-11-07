@@ -192,7 +192,7 @@ export default function ControlePage() {
         {filteredAppointments.length > 0 ? (
             filteredAppointments.map((appt) => (
               <AppointmentPaymentCard
-                key={appt.id}
+                key={appt.id + '-' + appt.clientId}
                 appointment={appt}
                 onStatusChange={handlePaymentStatusChange}
                 onMethodChange={handlePaymentMethodChange}
