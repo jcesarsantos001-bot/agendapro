@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Briefcase, Clock, DollarSign } from 'lucide-react';
 import Link from 'next/link';
-import { useFirebase, addDocumentNonBlocking } from '@/firebase';
+import { useFirebase, addDocumentNonBlocking, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 
 
@@ -17,19 +17,21 @@ export default function NovoServicoPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { firestore } = useFirebase();
+  const { user } = useUser();
 
   const [name, setName] = useState('');
   const [duration, setDuration] = useState('');
   const [price, setPrice] = useState('');
 
   const handleSave = () => {
-    if (!firestore) return;
+    if (!firestore || !user) return;
 
     const servicesCollection = collection(firestore, 'services');
     const newService = {
         name,
         durationMinutes: Number(duration),
         price: Number(price),
+        userId: user.uid, // Track who created the service
     };
 
     addDocumentNonBlocking(servicesCollection, newService);

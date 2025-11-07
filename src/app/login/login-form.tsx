@@ -15,9 +15,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import { useAuth, initiateEmailSignIn, useUser } from "@/firebase";
 
 const FormSchema = z.object({
   email: z.string().email({
@@ -31,6 +32,9 @@ const FormSchema = z.object({
 export function LoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const { toast } = useToast();
+  const auth = useAuth();
+  const { user } = useUser();
 
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -40,13 +44,37 @@ export function LoginForm() {
     },
   });
 
-  function onSubmit(data: z.infer<typeof FormSchema>) {
-    // Mock login. In a real app, you would authenticate with Firebase.
-    toast({
-      title: "Login bem-sucedido!",
-      description: "Redirecionando para sua agenda.",
-    });
-    router.push("/agenda");
+  async function onSubmit(data: z.infer<typeof FormSchema>) {
+    if (!auth) return;
+
+    try {
+      // We are not awaiting this, the useUser() hook will take care of the user state
+      // and redirecting.
+      initiateEmailSignIn(auth, data.email, data.password)
+      toast({
+        title: "Login bem-sucedido!",
+        description: "Redirecionando para sua agenda.",
+      });
+      // The redirect is handled by the auth state listener
+      router.push("/agenda");
+
+    } catch (error: any) {
+      let description = "Ocorreu um erro ao tentar fazer login.";
+      if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+        description = "Email ou senha incorretos. Por favor, tente novamente.";
+      }
+      toast({
+        variant: "destructive",
+        title: "Falha no Login",
+        description: description,
+      });
+    }
+  }
+
+  // Redirect if user is already logged in
+  if (user) {
+    router.replace('/agenda');
+    return null; // Render nothing while redirecting
   }
 
   return (
