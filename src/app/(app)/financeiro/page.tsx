@@ -56,12 +56,12 @@ export default function FinanceiroPage() {
     return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
 
-  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/employees`);
-  }, [firestore, user]);
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
+  }, [firestore, userProfile]);
 
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
@@ -79,23 +79,23 @@ export default function FinanceiroPage() {
   }, [revenuePeriod, currentDate]);
 
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/appointments`));
-  }, [firestore, user]);
+    if (!firestore || !userProfile) return null;
+    return query(collection(firestore, `organizations/${userProfile.organizationId}/appointments`));
+  }, [firestore, userProfile]);
 
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
 
   const servicesCollection = useMemoFirebase(() => {
-    if(!firestore) return null;
-    return collection(firestore, 'services');
-  }, [firestore]);
+    if(!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/services`);
+  }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
   
   const clientsCollection = useMemoFirebase(() => {
-      if(!firestore || !user) return null;
-      return collection(firestore, `users/${user.uid}/clients`);
-  }, [firestore, user]);
+      if(!firestore || !userProfile) return null;
+      return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
+  }, [firestore, userProfile]);
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
 
@@ -215,7 +215,7 @@ export default function FinanceiroPage() {
   const goal = userProfile?.monthlyGoal ?? 10000;
   const progress = Math.min((revenue / goal) * 100, 100);
 
-  if (!isClient || !currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients) {
+  if (!isClient || !currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients || isLoadingProfile) {
     return (
        <div className="p-4 md:p-6 space-y-6">
         <header>

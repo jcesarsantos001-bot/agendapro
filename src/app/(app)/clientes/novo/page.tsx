@@ -9,22 +9,29 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, User, Phone, Mail } from 'lucide-react';
 import Link from 'next/link';
-import { useFirebase, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
+import type { UserProfile } from '@/lib/types';
 
 export default function NovoClientePage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { firestore } = useFirebase();
-  const { user } = useUser();
+  const { firestore, user } = useFirebase();
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+
   const handleSave = async () => {
-    if (!firestore || !user || isSaving) return;
+    if (!firestore || !user || isSaving || !userProfile) return;
 
     setIsSaving(true);
 
@@ -39,13 +46,13 @@ export default function NovoClientePage() {
     }
 
     try {
-        const clientsCollection = collection(firestore, `users/${user.uid}/clients`);
+        const clientsCollection = collection(firestore, `organizations/${userProfile.organizationId}/clients`);
         // Math.random() is now called only on the client during the click event
         await addDoc(clientsCollection, {
             name,
             phone,
             email,
-            userId: user.uid,
+            organizationId: userProfile.organizationId,
             avatar: `https://picsum.photos/seed/${Math.random()}/100/100`, // Placeholder avatar
             createdAt: serverTimestamp()
         });

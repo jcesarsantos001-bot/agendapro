@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -10,7 +11,7 @@ import { ArrowLeft, User, Phone, Mail, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
-import type { Client } from '@/lib/types';
+import type { Client, UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function EditarClientePage() {
@@ -27,10 +28,17 @@ export default function EditarClientePage() {
 
   const clientId = Array.isArray(id) ? id[0] : id;
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+
   const clientDocRef = useMemoFirebase(() => {
-    if (!firestore || !user || !clientId) return null;
-    return doc(firestore, `users/${user.uid}/clients`, clientId);
-  }, [firestore, user, clientId]);
+    if (!firestore || !userProfile || !clientId) return null;
+    return doc(firestore, `organizations/${userProfile.organizationId}/clients`, clientId);
+  }, [firestore, userProfile, clientId]);
 
   const { data: client, isLoading: isLoadingClient } = useDoc<Client>(clientDocRef);
 

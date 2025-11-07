@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -8,9 +9,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { ArrowRight, CalendarPlus, DollarSign, User, UserPlus } from 'lucide-react';
 import { format, formatISO } from 'date-fns';
-import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
-import type { Appointment, Client, Service } from '@/lib/types';
+import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import type { Appointment, Client, Service, UserProfile } from '@/lib/types';
 
 type EnrichedAppointment = Appointment & {
   clientName: string;
@@ -31,6 +32,13 @@ export default function DashboardPage() {
     const [isClient, setIsClient] = useState(false);
     const [todayString, setTodayString] = useState<string | null>(null);
 
+    const userProfileDoc = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return doc(firestore, `users/${user.uid}`);
+    }, [firestore, user]);
+    
+    const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
     useEffect(() => {
         setIsClient(true);
         // Generate today's date string on the client to avoid hydration mismatch
@@ -38,25 +46,25 @@ export default function DashboardPage() {
     }, []);
 
     const appointmentsQuery = useMemoFirebase(() => {
-        if (!firestore || !user || !todayString) return null;
+        if (!firestore || !userProfile || !todayString) return null;
         return query(
-            collection(firestore, `users/${user.uid}/appointments`),
+            collection(firestore, `organizations/${userProfile.organizationId}/appointments`),
             where('date', '==', todayString)
         );
-    }, [firestore, user, todayString]);
+    }, [firestore, userProfile, todayString]);
 
     const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
 
     const clientsCollection = useMemoFirebase(() => {
-        if(!firestore || !user) return null;
-        return collection(firestore, `users/${user.uid}/clients`);
-    }, [firestore, user]);
+        if(!firestore || !userProfile) return null;
+        return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
+    }, [firestore, userProfile]);
     const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
     const servicesCollection = useMemoFirebase(() => {
-        if(!firestore) return null;
-        return collection(firestore, 'services');
-    }, [firestore]);
+        if(!firestore || !userProfile) return null;
+        return collection(firestore, `organizations/${userProfile.organizationId}/services`);
+    }, [firestore, userProfile]);
     const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
     const { upcomingAppointments, dailyRevenue } = useMemo(() => {
@@ -91,7 +99,7 @@ export default function DashboardPage() {
         return { upcomingAppointments: upcoming.slice(0, 3), dailyRevenue: revenue };
     }, [appointments, clients, services]);
 
-    const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || !todayString;
+    const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || !todayString || isLoadingProfile;
     
     if (isLoading) {
         return (

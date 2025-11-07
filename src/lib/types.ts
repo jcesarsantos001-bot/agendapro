@@ -1,4 +1,10 @@
 
+export type Organization = {
+  id: string;
+  name: string;
+  ownerId: string;
+};
+
 export type Appointment = {
   id: string;
   date: string; // ISO Date string
@@ -6,7 +12,7 @@ export type Appointment = {
   description: string;
   clientId: string;
   serviceId: string;
-  userId: string;
+  organizationId: string;
   employeeId?: string;
   paymentStatus: "Pago" | "Pendente";
   paymentMethod: "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
@@ -17,7 +23,7 @@ export type Service = {
   name: string;
   durationMinutes: number;
   price: number;
-  userId: string;
+  organizationId: string;
 };
 
 export type Client = {
@@ -26,7 +32,7 @@ export type Client = {
   email: string;
   phone: string;
   avatar: string;
-  userId: string;
+  organizationId: string;
 };
 
 export type Employee = {
@@ -34,7 +40,7 @@ export type Employee = {
   name: string;
   role: string;
   avatar: string;
-  userId: string;
+  organizationId: string;
   commissionPercentage?: number;
 }
 
@@ -50,6 +56,7 @@ export type UserProfile = {
     id: string;
     name: string;
     email: string;
+    organizationId: string;
     monthlyGoal?: number;
 }
 
@@ -58,5 +65,3 @@ export type FinancialSummary = {
     pending: number;
     total: number;
 }
-
-    

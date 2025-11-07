@@ -12,9 +12,9 @@ import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO, parse, parseISO, isBefore } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, where, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import type { Appointment, Client, Service, Employee } from '@/lib/types';
+import type { Appointment, Client, Service, Employee, UserProfile } from '@/lib/types';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetClose } from '@/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,6 +59,13 @@ export default function AgendaPage() {
   const { user } = useUser();
   const { toast } = useToast();
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
   useEffect(() => {
     // Set the initial date and isClient only on the client to avoid hydration mismatch
     setDate(new Date());
@@ -85,40 +92,40 @@ export default function AgendaPage() {
   }, [date]);
   
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !selectedDateString) return null;
+    if (!firestore || !userProfile || !selectedDateString) return null;
     return query(
-        collection(firestore, `users/${user.uid}/appointments`),
+        collection(firestore, `organizations/${userProfile.organizationId}/appointments`),
         where('date', '==', selectedDateString)
     );
-  }, [firestore, user, selectedDateString]);
+  }, [firestore, userProfile, selectedDateString]);
 
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
   
   const allAppointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/appointments`));
-  }, [firestore, user]);
+    if (!firestore || !userProfile) return null;
+    return query(collection(firestore, `organizations/${userProfile.organizationId}/appointments`));
+  }, [firestore, userProfile]);
   
   const { data: allAppointments, isLoading: isLoadingAllAppointments } = useCollection<Appointment>(allAppointmentsQuery);
 
   const clientsCollection = useMemoFirebase(() => {
-    if(!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/clients`);
-  }, [firestore, user]);
+    if(!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
+  }, [firestore, userProfile]);
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
   const servicesCollection = useMemoFirebase(() => {
-    if(!firestore) return null;
-    return collection(firestore, 'services');
-  }, [firestore]);
+    if(!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/services`);
+  }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/employees`);
-  }, [firestore, user]);
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
+  }, [firestore, userProfile]);
 
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
@@ -159,11 +166,11 @@ export default function AgendaPage() {
   }, [editedService]);
 
   const handleUpdateAppointment = async () => {
-    if (!firestore || !user || !selectedAppointment || !editedDate || !editedTime || !editedServiceId) {
+    if (!firestore || !userProfile || !selectedAppointment || !editedDate || !editedTime || !editedServiceId) {
         toast({ title: "Erro", description: "Dados inválidos para atualizar.", variant: "destructive" });
         return;
     }
-    const appointmentRef = doc(firestore, `users/${user.uid}/appointments`, selectedAppointment.id);
+    const appointmentRef = doc(firestore, `organizations/${userProfile.organizationId}/appointments`, selectedAppointment.id);
     try {
         await updateDoc(appointmentRef, {
             date: formatISO(editedDate, { representation: 'date' }),
@@ -181,8 +188,8 @@ export default function AgendaPage() {
   };
 
   const handleDeleteAppointment = async () => {
-    if (!firestore || !user || !appointmentToDelete) return;
-    const appointmentRef = doc(firestore, `users/${user.uid}/appointments`, appointmentToDelete.id);
+    if (!firestore || !userProfile || !appointmentToDelete) return;
+    const appointmentRef = doc(firestore, `organizations/${userProfile.organizationId}/appointments`, appointmentToDelete.id);
     try {
         await deleteDoc(appointmentRef);
         toast({ title: "Agendamento Excluído", description: "O compromisso foi removido da sua agenda." });
@@ -208,7 +215,7 @@ export default function AgendaPage() {
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
 
-  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments || isLoadingEmployees;
+  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments || isLoadingEmployees || isLoadingProfile;
 
   if (isLoading) {
     return (
@@ -434,5 +441,3 @@ export default function AgendaPage() {
     </>
   );
 }
-
-    

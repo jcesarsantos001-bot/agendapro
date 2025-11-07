@@ -19,10 +19,10 @@ import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users, Plus,
 import { format, formatISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
-import { useCollection, useFirebase, useUser, useMemoFirebase } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from "@/firebase";
+import { collection, addDoc, doc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Service, Client, Employee } from "@/lib/types";
+import type { Service, Client, Employee, UserProfile } from "@/lib/types";
 import { generateTimeSlots } from "@/lib/utils";
 
 export default function AgendamentoPage() {
@@ -35,8 +35,7 @@ export default function AgendamentoPage() {
   const [isClient, setIsClient] = useState(false);
   
   const { toast } = useToast();
-  const { firestore } = useFirebase();
-  const { user } = useUser();
+  const { firestore, user } = useFirebase();
   const router = useRouter();
 
   useEffect(() => {
@@ -46,24 +45,31 @@ export default function AgendamentoPage() {
     setIsClient(true);
   }, []);
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
   const servicesCollection = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'services');
-  }, [firestore]);
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/services`);
+  }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   const clientsCollection = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/clients`);
-  }, [firestore, user]);
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
+  }, [firestore, userProfile]);
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/employees`);
-  }, [firestore, user]);
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
+  }, [firestore, userProfile]);
 
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
@@ -79,7 +85,7 @@ export default function AgendamentoPage() {
   }, [selectedService]);
 
   const handleSchedule = async () => {
-    if (!firestore || !user || !date || !selectedServiceId || !selectedClientId || !selectedTime) {
+    if (!firestore || !user || !date || !selectedServiceId || !selectedClientId || !selectedTime || !userProfile) {
       toast({
         variant: "destructive",
         title: "Campos Incompletos",
@@ -89,7 +95,7 @@ export default function AgendamentoPage() {
     }
     
     try {
-        const appointmentsCollection = collection(firestore, `users/${user.uid}/appointments`);
+        const appointmentsCollection = collection(firestore, `organizations/${userProfile.organizationId}/appointments`);
         await addDoc(appointmentsCollection, {
             date: formatISO(date, { representation: 'date' }),
             time: selectedTime,
@@ -99,7 +105,7 @@ export default function AgendamentoPage() {
             description,
             paymentStatus: "Pendente",
             paymentMethod: "Nenhum",
-            userId: user.uid,
+            organizationId: userProfile.organizationId,
         });
 
         toast({
@@ -118,7 +124,7 @@ export default function AgendamentoPage() {
     }
   };
   
-  if (!isClient || isLoadingServices || isLoadingClients || isLoadingEmployees) {
+  if (!isClient || isLoadingServices || isLoadingClients || isLoadingEmployees || isLoadingProfile) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6">

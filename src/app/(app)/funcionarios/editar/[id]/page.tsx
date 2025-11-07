@@ -11,7 +11,7 @@ import { ArrowLeft, User, Briefcase, Loader2, Percent } from 'lucide-react';
 import Link from 'next/link';
 import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
-import type { Employee } from '@/lib/types';
+import type { Employee, UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function EditarFuncionarioPage() {
@@ -28,10 +28,17 @@ export default function EditarFuncionarioPage() {
 
   const employeeId = Array.isArray(id) ? id[0] : id;
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+
   const employeeDocRef = useMemoFirebase(() => {
-    if (!firestore || !user || !employeeId) return null;
-    return doc(firestore, `users/${user.uid}/employees`, employeeId);
-  }, [firestore, user, employeeId]);
+    if (!firestore || !userProfile || !employeeId) return null;
+    return doc(firestore, `organizations/${userProfile.organizationId}/employees`, employeeId);
+  }, [firestore, userProfile, employeeId]);
 
   const { data: employee, isLoading: isLoadingEmployee } = useDoc<Employee>(employeeDocRef);
 

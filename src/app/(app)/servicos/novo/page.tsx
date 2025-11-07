@@ -9,8 +9,9 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Briefcase, Clock, DollarSign } from 'lucide-react';
 import Link from 'next/link';
-import { useFirebase, useUser } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, addDoc, doc } from 'firebase/firestore';
+import type { UserProfile } from '@/lib/types';
 
 
 export default function NovoServicoPage() {
@@ -23,23 +24,30 @@ export default function NovoServicoPage() {
   const [duration, setDuration] = useState('');
   const [price, setPrice] = useState('');
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+
   const handleSave = async () => {
-    if (!firestore || !user) {
+    if (!firestore || !user || !userProfile) {
         toast({
             variant: "destructive",
-            title: 'Erro de Autenticação',
-            description: 'Você precisa estar logado para salvar um serviço.',
+            title: 'Erro de Autenticação ou Perfil',
+            description: 'Você precisa estar logado e ter um perfil para salvar um serviço.',
         });
         return;
     }
 
     try {
-        const servicesCollection = collection(firestore, 'services');
+        const servicesCollection = collection(firestore, `organizations/${userProfile.organizationId}/services`);
         await addDoc(servicesCollection, {
             name,
             durationMinutes: Number(duration),
             price: Number(price),
-            userId: user.uid,
+            organizationId: userProfile.organizationId,
         });
 
         toast({

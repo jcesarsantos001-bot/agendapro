@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth, useFirebase } from "@/firebase";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, collection, addDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -59,10 +59,19 @@ export function SignUpForm() {
       if (user) {
         await updateProfile(user, { displayName: data.name });
 
+        // Create the organization
+        const orgCollection = collection(firestore, 'organizations');
+        const orgDocRef = await addDoc(orgCollection, {
+            name: `${data.name}'s Organization`,
+            ownerId: user.uid,
+        });
+
+        // Create the user profile with the new organization ID
         const userProfile = {
             id: user.uid,
             name: data.name,
             email: data.email,
+            organizationId: orgDocRef.id, // Link user to the new organization
             monthlyGoal: 10000,
         };
         const userDocRef = doc(firestore, 'users', user.uid);

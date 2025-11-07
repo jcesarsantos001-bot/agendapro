@@ -28,8 +28,10 @@ export default function EditarServicoPage() {
 
   const serviceId = Array.isArray(id) ? id[0] : id;
 
+  // This needs to be updated once user profile has organizationId
   const serviceDocRef = useMemoFirebase(() => {
     if (!firestore || !serviceId) return null;
+    // This will need the organizationId to be correct
     return doc(firestore, 'services', serviceId);
   }, [firestore, serviceId]);
 
@@ -44,7 +46,7 @@ export default function EditarServicoPage() {
   }, [service]);
 
   const handleSave = async () => {
-    if (!firestore || !user || !serviceId || isSaving) return;
+    if (!firestore || !user || !serviceId || isSaving || !service) return;
     
     if (!name.trim() || !duration || !price || Number(duration) <= 0 || Number(price) < 0) {
         toast({
@@ -55,18 +57,9 @@ export default function EditarServicoPage() {
         return;
     }
 
-    if (user.uid !== service?.userId) {
-       toast({
-            variant: "destructive",
-            title: 'Acesso Negado',
-            description: 'Você não tem permissão para editar este serviço.',
-        });
-        return;
-    }
-
     setIsSaving(true);
     try {
-      const serviceRef = doc(firestore, 'services', serviceId);
+      const serviceRef = doc(firestore, `organizations/${service.organizationId}/services`, serviceId);
       await updateDoc(serviceRef, {
         name,
         durationMinutes: Number(duration),

@@ -9,9 +9,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Mail, Phone, Plus, Search, User, Users, MoreHorizontal, Edit, Trash } from 'lucide-react';
 import Link from 'next/link';
-import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, deleteDoc, doc } from 'firebase/firestore';
-import type { Client } from '@/lib/types';
+import type { Client, UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
@@ -39,10 +39,17 @@ export default function ClientesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
 
-  const clientsCollection = useMemoFirebase(() => {
+  const userProfileDoc = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/clients`);
+    return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
+  const clientsCollection = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
+  }, [firestore, userProfile]);
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
@@ -55,10 +62,10 @@ export default function ClientesPage() {
   };
 
   const handleDeleteClient = async () => {
-    if (!firestore || !user || !clientToDelete) return;
+    if (!firestore || !user || !clientToDelete || !userProfile) return;
 
     try {
-      const clientRef = doc(firestore, `users/${user.uid}/clients`, clientToDelete.id);
+      const clientRef = doc(firestore, `organizations/${userProfile.organizationId}/clients`, clientToDelete.id);
       await deleteDoc(clientRef);
       toast({
         title: "Cliente Excluído",
@@ -75,6 +82,8 @@ export default function ClientesPage() {
       setClientToDelete(null);
     }
   };
+  
+  const isLoading = isLoadingProfile || isLoadingClients;
 
 
   return (
@@ -106,7 +115,7 @@ export default function ClientesPage() {
 
         <section>
           <div className="space-y-4">
-            {isLoadingClients && (
+            {isLoading && (
               <>
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-24 w-full" />
@@ -160,7 +169,7 @@ export default function ClientesPage() {
                   </CardContent>
                 </Card>
               ))
-            ) : !isLoadingClients && (
+            ) : !isLoading && (
               <div className="text-center py-10 border-2 border-dashed rounded-lg">
                   <Users className="mx-auto h-12 w-12 text-muted-foreground" />
                   <h3 className="mt-4 text-lg font-semibold">Nenhum cliente encontrado</h3>

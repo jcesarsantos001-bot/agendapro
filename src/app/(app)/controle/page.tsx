@@ -5,13 +5,13 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { Appointment as AppointmentType, Client, Service, FinancialSummary, Employee } from "@/lib/types";
+import type { Appointment as AppointmentType, Client, Service, FinancialSummary, Employee, UserProfile } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO, parseISO, startOfMonth, endOfMonth, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, doc, updateDoc, query, where } from 'firebase/firestore';
 import { DollarSign, TrendingUp, TrendingDown, CircleDollarSign, Users, Briefcase } from 'lucide-react';
 
@@ -70,6 +70,13 @@ export default function ControlePage() {
   const { firestore } = useFirebase();
   const { user } = useUser();
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
   useEffect(() => {
     setDate(new Date());
     setIsClient(true);
@@ -81,40 +88,40 @@ export default function ControlePage() {
   }, [date]);
 
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user ) return null;
+    if (!firestore || !userProfile ) return null;
     
-    // Query all appointments for the user
+    // Query all appointments for the organization
     return query(
-        collection(firestore, `users/${user.uid}/appointments`),
+        collection(firestore, `organizations/${userProfile.organizationId}/appointments`),
     );
-  }, [firestore, user]);
+  }, [firestore, userProfile]);
 
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<AppointmentType>(appointmentsQuery);
 
   const clientsCollection = useMemoFirebase(() => {
-    if(!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/clients`);
-  }, [firestore, user]);
+    if(!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
+  }, [firestore, userProfile]);
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
   const servicesCollection = useMemoFirebase(() => {
-    if(!firestore) return null;
-    return collection(firestore, 'services');
-  }, [firestore]);
+    if(!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/services`);
+  }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/employees`);
-  }, [firestore, user]);
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
+  }, [firestore, userProfile]);
 
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
   const handleStatusChange = async (appointmentId: string, newStatus: "Pago" | "Pendente", newMethod: "Pix" | "Dinheiro" | "Cartão" | "Nenhum") => {
-    if (!firestore || !user) return;
-    const appointmentRef = doc(firestore, `users/${user.uid}/appointments`, appointmentId);
+    if (!firestore || !userProfile) return;
+    const appointmentRef = doc(firestore, `organizations/${userProfile.organizationId}/appointments`, appointmentId);
     try {
       await updateDoc(appointmentRef, { 
         paymentStatus: newStatus,
@@ -172,7 +179,7 @@ export default function ControlePage() {
     return summary;
   }, [filteredAppointments]);
   
-  if (!isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingEmployees) {
+  if (!isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingEmployees || isLoadingProfile) {
     return (
       <div className="p-4 md:p-6">
         <header className="mb-6 space-y-4">

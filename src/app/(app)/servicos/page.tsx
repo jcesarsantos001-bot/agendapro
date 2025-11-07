@@ -1,15 +1,15 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, Briefcase, Clock, DollarSign, MoreHorizontal, Trash, Edit } from 'lucide-react';
 import Link from 'next/link';
-import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useFirebase, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Service } from '@/lib/types';
+import type { Service, UserProfile } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,14 +33,20 @@ export default function ServicosPage() {
   const { firestore, user } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-
+  
   const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
 
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
   const servicesCollection = useMemoFirebase(() => {
-    if (!firestore) return null;
-    // Updated to query services created by the current user
-    return collection(firestore, 'services');
-  }, [firestore]);
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/services`);
+  }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
@@ -52,10 +58,10 @@ export default function ServicosPage() {
   };
   
   const handleDeleteService = async () => {
-    if (!firestore || !serviceToDelete) return;
+    if (!firestore || !serviceToDelete || !userProfile) return;
 
     try {
-      const serviceRef = doc(firestore, 'services', serviceToDelete.id);
+      const serviceRef = doc(firestore, `organizations/${userProfile.organizationId}/services`, serviceToDelete.id);
       await deleteDoc(serviceRef);
       toast({
         title: "Serviço Excluído",
@@ -77,6 +83,8 @@ export default function ServicosPage() {
     router.push(`/servicos/editar/${serviceId}`);
   };
 
+  const isLoading = isLoadingProfile || isLoadingServices;
+
   return (
     <>
       <div className="p-4 md:p-6">
@@ -97,7 +105,7 @@ export default function ServicosPage() {
 
         <section>
           <div className="space-y-4">
-            {isLoadingServices && (
+            {isLoading && (
               <>
                 <Skeleton className="h-32 w-full" />
                 <Skeleton className="h-32 w-full" />
@@ -113,25 +121,23 @@ export default function ServicosPage() {
                             <Briefcase size={22} className="text-primary"/>
                             {service.name}
                         </CardTitle>
-                        {user && user.uid === service.userId && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                        <MoreHorizontal className="h-5 w-5" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => handleEdit(service.id)}>
-                                        <Edit className="mr-2 h-4 w-4" />
-                                        <span>Editar</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setServiceToDelete(service)} className="text-destructive focus:text-destructive">
-                                        <Trash className="mr-2 h-4 w-4" />
-                                        <span>Excluir</span>
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <MoreHorizontal className="h-5 w-5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleEdit(service.id)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    <span>Editar</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setServiceToDelete(service)} className="text-destructive focus:text-destructive">
+                                    <Trash className="mr-2 h-4 w-4" />
+                                    <span>Excluir</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                   </CardHeader>
                   <CardContent className="grid grid-cols-2 gap-4 text-sm">
@@ -146,7 +152,7 @@ export default function ServicosPage() {
                   </CardContent>
                 </Card>
               ))
-            ) : !isLoadingServices && (
+            ) : !isLoading && (
               <div className="text-center py-10 border-2 border-dashed rounded-lg">
                   <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
                   <h3 className="mt-4 text-lg font-semibold">Nenhum serviço encontrado</h3>

@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Plus, User, Briefcase, MoreHorizontal, Edit, Trash, Percent } from 'lucide-react';
 import Link from 'next/link';
-import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, deleteDoc, doc } from 'firebase/firestore';
-import type { Employee } from '@/lib/types';
+import type { Employee, UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
@@ -37,10 +37,17 @@ export default function FuncionariosPage() {
   const { toast } = useToast();
   const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
 
-  const employeesCollection = useMemoFirebase(() => {
+  const userProfileDoc = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/employees`);
+    return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
+  const employeesCollection = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
+  }, [firestore, userProfile]);
 
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
@@ -49,10 +56,10 @@ export default function FuncionariosPage() {
   };
 
   const handleDeleteEmployee = async () => {
-    if (!firestore || !user || !employeeToDelete) return;
+    if (!firestore || !user || !employeeToDelete || !userProfile) return;
 
     try {
-      const employeeRef = doc(firestore, `users/${user.uid}/employees`, employeeToDelete.id);
+      const employeeRef = doc(firestore, `organizations/${userProfile.organizationId}/employees`, employeeToDelete.id);
       await deleteDoc(employeeRef);
       toast({
         title: "Funcionário Excluído",
@@ -69,6 +76,8 @@ export default function FuncionariosPage() {
       setEmployeeToDelete(null);
     }
   };
+
+  const isLoading = isLoadingProfile || isLoadingEmployees;
 
 
   return (
@@ -91,7 +100,7 @@ export default function FuncionariosPage() {
 
         <section>
           <div className="space-y-4">
-            {isLoadingEmployees && (
+            {isLoading && (
               <>
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-24 w-full" />
@@ -143,7 +152,7 @@ export default function FuncionariosPage() {
                   </CardContent>
                 </Card>
               ))
-            ) : !isLoadingEmployees && (
+            ) : !isLoading && (
               <div className="text-center py-10 border-2 border-dashed rounded-lg">
                   <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
                   <h3 className="mt-4 text-lg font-semibold">Nenhum funcionário encontrado</h3>
