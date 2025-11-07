@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { mockAppointments, mockClients } from '@/lib/placeholder-data';
-import type { Appointment } from "@/lib/placeholder-data";
+import type { Appointment as AppointmentType } from "@/lib/placeholder-data";
 import { Users, Calendar as CalendarIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ function AppointmentPaymentCard({
   onStatusChange,
   onMethodChange,
 }: {
-  appointment: Appointment;
+  appointment: AppointmentType;
   onStatusChange: (id: string, status: PaymentStatus) => void;
   onMethodChange: (id: string, method: PaymentMethod) => void;
 }) {
@@ -93,7 +93,7 @@ function AppointmentPaymentCard({
 
 
 export default function ControlePage() {
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentType[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string | 'all'>('all');
   const [date, setDate] = useState<Date | undefined>(undefined);
 
