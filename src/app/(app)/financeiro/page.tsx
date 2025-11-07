@@ -30,7 +30,7 @@ export default function FinanceiroPage() {
   const [totalRevenue, setTotalRevenue] = useState(0);
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
-  const [clientData, setClientData] = useState({
+  const [clientData] = useState({
     daily: initialDaily,
     weekly: initialWeekly,
     monthly: initialMonthly,
@@ -39,12 +39,6 @@ export default function FinanceiroPage() {
   useEffect(() => {
     // This effect runs only on the client, after hydration
     setCurrentDate(new Date());
-
-    setClientData({
-        daily: initialDaily,
-        weekly: initialWeekly,
-        monthly: initialMonthly,
-    });
   }, []);
 
   const timeInterval = useMemo(() => {
@@ -62,7 +56,7 @@ export default function FinanceiroPage() {
 
   const paymentMethodData = useMemo(() => {
     const filteredAppointments = mockAppointments.filter(appt => 
-      isWithinInterval(parseISO(appt.date), timeInterval)
+      currentDate ? isWithinInterval(parseISO(appt.date), timeInterval) : false
     );
 
     const totals = filteredAppointments.reduce((acc, appt) => {
@@ -84,15 +78,15 @@ export default function FinanceiroPage() {
       { method: 'Papel', value: totals.dinheiro, fill: 'var(--color-dinheiro)' },
       { method: 'Cartão', value: totals.cartao, fill: 'var(--color-cartao)' },
     ].filter(item => item.value > 0);
-  }, [timeInterval]);
+  }, [timeInterval, currentDate]);
 
   useEffect(() => {
     const revenue = mockTransactions
-      .filter(t => t.status === 'received' && isWithinInterval(parseISO(t.date), timeInterval))
+      .filter(t => t.status === 'received' && (currentDate ? isWithinInterval(parseISO(t.date), timeInterval) : false))
       .reduce((sum, t) => sum + t.amount, 0);
 
     setTotalRevenue(revenue);
-  }, [timeInterval]);
+  }, [timeInterval, currentDate]);
 
   const barChartConfig = {
     received: {
@@ -335,3 +329,4 @@ export default function FinanceiroPage() {
     </div>
   );
 }
+ 
