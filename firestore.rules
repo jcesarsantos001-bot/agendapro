@@ -101,7 +101,10 @@ service cloud.firestore {
      */
     match /services/{serviceId} {
       allow get, list: if true;
-      allow create: if request.auth != null && request.resource.data.name is string && request.resource.data.durationMinutes is number && request.resource.data.price is number;
+      allow create: if request.auth != null 
+                    && request.resource.data.name is string 
+                    && request.resource.data.durationMinutes is number 
+                    && request.resource.data.price is number;
       allow update, delete: if false;
     }
 

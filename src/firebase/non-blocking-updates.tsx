@@ -37,18 +37,20 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
  * Returns the Promise for the new doc ref, but typically not awaited by caller.
  */
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
-  const promise = addDoc(colRef, data)
-    .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: colRef.path,
-          operation: 'create',
-          requestResourceData: data,
-        })
-      )
+  // CRITICAL: Do NOT await this. Chain the .catch() block.
+  addDoc(colRef, data)
+    .catch(async (serverError) => {
+      // Create the rich, contextual error asynchronously.
+      const permissionError = new FirestorePermissionError({
+        path: colRef.path,
+        operation: 'create',
+        requestResourceData: data,
+      });
+
+      // Emit the error with the global error emitter
+      // Do not use console.error() or console.log() to log errors as they are handled centrally.
+      errorEmitter.emit('permission-error', permissionError);
     });
-  return promise;
 }
 
 
