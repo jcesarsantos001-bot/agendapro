@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Menu, User, Briefcase, LogOut, ChevronRight } from 'lucide-react';
+import { Menu, User, Briefcase, LogOut, ChevronRight, Wallet } from 'lucide-react';
 import { Waves } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useAuth } from '@/firebase';
@@ -40,6 +40,7 @@ export function SideMenu() {
   const menuItems = [
     { icon: User, text: 'Meu Perfil', href: '/perfil' },
     { icon: Briefcase, text: 'Cadastro de Serviços', href: '/servicos' },
+    { icon: Wallet, text: 'Controle de Pagamentos', href: '/controle' },
   ];
 
   return (
