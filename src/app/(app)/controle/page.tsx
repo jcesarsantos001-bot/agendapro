@@ -14,9 +14,11 @@ import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase
 import { collection, doc, updateDoc, query, where } from 'firebase/firestore';
 
 type EnrichedAppointment = AppointmentType & { clientName?: string, serviceName?: string };
+type FilterType = 'day' | 'client';
 
 export default function ControlePage() {
-  const [selectedClientId, setSelectedClientId] = useState<string | 'all'>('all');
+  const [filterType, setFilterType] = useState<FilterType>('day');
+  const [selectedClientId, setSelectedClientId] = useState<string | undefined>(undefined);
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -82,12 +84,12 @@ export default function ControlePage() {
     return appointments.filter(appt => {
         const appointmentDate = parseISO(appt.date);
         
-        if (selectedClientId === 'all') {
-            // If viewing all clients, filter by the selected day
-            return appt.date === selectedDateString;
-        } else {
+        if (filterType === 'client' && selectedClientId) {
             // If viewing a specific client, filter by that client and the entire selected month
             return appt.clientId === selectedClientId && isWithinInterval(appointmentDate, selectedMonthInterval);
+        } else {
+            // If viewing by day, filter by the selected day
+            return appt.date === selectedDateString;
         }
 
     }).map(appt => {
@@ -103,7 +105,7 @@ export default function ControlePage() {
         if (dateComparison !== 0) return dateComparison;
         return b.time.localeCompare(a.time);
     });
-  }, [selectedClientId, date, selectedDateString, appointments, clients, services]);
+  }, [filterType, selectedClientId, date, selectedDateString, appointments, clients, services]);
   
   if (isLoading || isLoadingAppointments || isLoadingClients || isLoadingServices) {
     return (
@@ -115,6 +117,7 @@ export default function ControlePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Skeleton className="h-10 w-full" />
+             <Skeleton className="h-10 w-full" />
           </div>
           <Card>
             <CardContent className="p-0 flex justify-center">
@@ -141,19 +144,33 @@ export default function ControlePage() {
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Select onValueChange={setSelectedClientId} defaultValue="all">
-            <SelectTrigger>
-              <SelectValue placeholder="Filtrar por cliente" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Filtrar por Dia</SelectItem>
-              {clients && clients.map((client) => (
-                <SelectItem key={client.id} value={client.id}>
-                  {client.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select onValueChange={(value: FilterType) => {
+                setFilterType(value);
+                setSelectedClientId(undefined); // Reset client when changing filter type
+            }} defaultValue={filterType}>
+                <SelectTrigger>
+                    <SelectValue placeholder="Filtrar por" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="day">Filtrar por Dia</SelectItem>
+                    <SelectItem value="client">Filtrar por Cliente</SelectItem>
+                </SelectContent>
+            </Select>
+
+          {filterType === 'client' && (
+            <Select onValueChange={setSelectedClientId} value={selectedClientId}>
+                <SelectTrigger>
+                <SelectValue placeholder="Selecione o cliente" />
+                </SelectTrigger>
+                <SelectContent>
+                {clients && clients.map((client) => (
+                    <SelectItem key={client.id} value={client.id}>
+                    {client.name}
+                    </SelectItem>
+                ))}
+                </SelectContent>
+            </Select>
+          )}
         </div>
         <Card>
             <CardContent className="p-0 flex justify-center">
@@ -237,3 +254,5 @@ export default function ControlePage() {
     </div>
   );
 }
+
+    
