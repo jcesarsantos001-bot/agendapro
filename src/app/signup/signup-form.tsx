@@ -7,7 +7,7 @@ import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth, useFirebase } from "@/firebase";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,9 @@ export function SignUpForm() {
       const user = userCredential.user;
 
       if (user) {
+        // Update Firebase Auth profile
+        await updateProfile(user, { displayName: data.name });
+
         // Create user profile in Firestore
         const userProfile = {
             id: user.uid,
@@ -65,7 +68,6 @@ export function SignUpForm() {
             email: data.email,
         };
         const userDocRef = doc(firestore, 'users', user.uid);
-        // This is a non-blocking write
         await setDoc(userDocRef, userProfile);
         
         toast({
@@ -145,8 +147,8 @@ export function SignUpForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full text-lg py-6 mt-6">
-          Cadastrar
+        <Button type="submit" className="w-full text-lg py-6 mt-6" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? "Cadastrando..." : "Cadastrar"}
         </Button>
       </form>
     </Form>

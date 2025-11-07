@@ -3,6 +3,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -14,26 +15,34 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { generateTimeSlots, Service, mockClients } from "@/lib/placeholder-data";
 import { Calendar as CalendarIcon, Clock, FileText, Hourglass, Tag, Users, Plus } from "lucide-react";
-import { format } from "date-fns";
+import { format, formatISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
-import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useCollection, useFirebase, useUser, useMemoFirebase } from "@/firebase";
+import { collection, addDoc } from "firebase/firestore";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Service, Client } from "@/lib/types";
+import { generateTimeSlots } from "@/lib/utils";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
+  const [selectedClientId, setSelectedClientId] = useState<string | undefined>();
+  const [selectedTime, setSelectedTime] = useState<string | undefined>();
+  const [description, setDescription] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  
   const { toast } = useToast();
   const { firestore } = useFirebase();
+  const { user } = useUser();
+  const router = useRouter();
 
   useEffect(() => {
-    // Set the initial date only on the client to avoid hydration mismatch
     const today = new Date();
-    today.setHours(0, 0, 0, 0); // Start of day
+    today.setHours(0, 0, 0, 0); 
     setDate(today);
+    setIsLoading(false);
   }, []);
 
   const servicesCollection = useMemoFirebase(() => {
@@ -42,6 +51,13 @@ export default function AgendamentoPage() {
   }, [firestore]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
+
+  const clientsCollection = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/clients`);
+  }, [firestore, user]);
+
+  const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
   const selectedService = useMemo(() => {
     if (!selectedServiceId || !services) return undefined;
@@ -54,16 +70,46 @@ export default function AgendamentoPage() {
     return generateTimeSlots(duration);
   }, [selectedService]);
 
+  const handleSchedule = async () => {
+    if (!firestore || !user || !date || !selectedServiceId || !selectedClientId || !selectedTime) {
+      toast({
+        variant: "destructive",
+        title: "Campos Incompletos",
+        description: "Por favor, preencha todos os campos obrigatórios.",
+      });
+      return;
+    }
+    
+    try {
+        const appointmentsCollection = collection(firestore, `users/${user.uid}/appointments`);
+        await addDoc(appointmentsCollection, {
+            date: formatISO(date, { representation: 'date' }),
+            time: selectedTime,
+            serviceId: selectedServiceId,
+            clientId: selectedClientId,
+            description,
+            paymentStatus: "Pendente",
+            paymentMethod: "Nenhum",
+            userId: user.uid,
+        });
 
-  const handleSchedule = () => {
-    toast({
-      title: "Agendamento Confirmado!",
-      description: `Seu compromisso foi marcado para ${date ? format(date, "dd/MM/yyyy") : ''}.`,
-      variant: "default",
-    });
+        toast({
+          title: "Agendamento Confirmado!",
+          description: `Seu compromisso foi marcado para ${format(date, "dd/MM/yyyy")} às ${selectedTime}.`,
+        });
+
+        router.push('/agenda');
+    } catch(error) {
+        console.error("Erro ao agendar:", error);
+        toast({
+            variant: "destructive",
+            title: "Erro ao Agendar",
+            description: "Não foi possível criar o agendamento. Verifique as permissões do Firestore.",
+        });
+    }
   };
   
-  if (!date) {
+  if (isLoading || isLoadingServices || isLoadingClients) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6">
@@ -87,6 +133,8 @@ export default function AgendamentoPage() {
       </div>
     )
   }
+
+  const isFormValid = date && selectedServiceId && selectedClientId && selectedTime;
 
   return (
     <div className="p-4 md:p-6">
@@ -122,7 +170,7 @@ export default function AgendamentoPage() {
             </label>
             <Select onValueChange={setSelectedServiceId} value={selectedServiceId}>
                 <SelectTrigger className="w-full">
-                    <SelectValue placeholder={isLoadingServices ? "Carregando..." : "Selecione o serviço"} />
+                    <SelectValue placeholder="Selecione o serviço" />
                 </SelectTrigger>
                 <SelectContent>
                     {services && services.map(service => (
@@ -150,12 +198,12 @@ export default function AgendamentoPage() {
                 Selecione o Cliente
             </label>
             <div className="flex gap-2">
-              <Select>
+              <Select onValueChange={setSelectedClientId} value={selectedClientId}>
                   <SelectTrigger className="w-full">
                       <SelectValue placeholder="Selecione um cliente" />
                   </SelectTrigger>
                   <SelectContent>
-                      {mockClients.map(client => (
+                      {clients && clients.map(client => (
                           <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
                       ))}
                   </SelectContent>
@@ -174,7 +222,7 @@ export default function AgendamentoPage() {
             <Clock size={16} />
             Escolha o Horário
           </label>
-          <Select disabled={!selectedService}>
+          <Select onValueChange={setSelectedTime} value={selectedTime} disabled={!selectedService}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Selecione um horário" />
             </SelectTrigger>
@@ -193,10 +241,14 @@ export default function AgendamentoPage() {
             <FileText size={16} />
             Descrição (Opcional)
           </label>
-          <Textarea placeholder="Adicione uma breve descrição sobre o agendamento..." />
+          <Textarea 
+            placeholder="Adicione uma breve descrição sobre o agendamento..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
         </div>
 
-        <Button onClick={handleSchedule} className="w-full py-6 text-lg">
+        <Button onClick={handleSchedule} className="w-full py-6 text-lg" disabled={!isFormValid}>
           Confirmar Agendamento
         </Button>
       </div>

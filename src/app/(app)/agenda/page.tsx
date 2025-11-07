@@ -6,48 +6,84 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { mockAppointments, mockClients } from "@/lib/placeholder-data";
 import { Clock, Plus, User, Calendar as CalendarIcon } from "lucide-react";
 import Link from 'next/link';
 import { Calendar } from '@/components/ui/calendar';
 import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import type { Appointment, Client, Service } from '@/lib/types';
+
 
 export default function AgendaPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
+  const [isLoadingClientData, setIsLoadingClientData] = useState(true);
+
+  const { firestore } = useFirebase();
+  const { user } = useUser();
 
   useEffect(() => {
     // Set the initial date only on the client to avoid hydration mismatch
     setDate(new Date());
+    setIsLoadingClientData(false);
   }, []);
 
   const selectedDateString = useMemo(() => {
     if (!date) return null;
     return formatISO(date, { representation: 'date' });
   }, [date]);
+  
+  const appointmentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user || !selectedDateString) return null;
+    return query(
+        collection(firestore, `users/${user.uid}/appointments`),
+        where('date', '==', selectedDateString)
+    );
+  }, [firestore, user, selectedDateString]);
+
+  const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
+
+  const clientsCollection = useMemoFirebase(() => {
+    if(!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/clients`);
+  }, [firestore, user]);
+
+  const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
+
+  const servicesCollection = useMemoFirebase(() => {
+    if(!firestore) return null;
+    return collection(firestore, 'services');
+  }, [firestore]);
+
+  const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
+
 
   const filteredAppointments = useMemo(() => {
-    if (!selectedDateString) return [];
+    if (!appointments || !clients || !services) return [];
     
-    return mockAppointments
-      .filter(appt => appt.date === selectedDateString)
-      .map(appt => {
-        const client = mockClients.find(c => c.id === appt.clientId);
+    return appointments.map(appt => {
+        const client = clients.find(c => c.id === appt.clientId);
+        const service = services.find(s => s.id === appt.serviceId);
         return {
           ...appt,
-          client: client?.name || 'Cliente desconhecido',
-          avatar: client?.avatar || '',
+          clientName: client?.name || 'Cliente desconhecido',
+          clientAvatar: client?.avatar || '',
+          serviceName: service?.name || 'Serviço desconhecido',
+          duration: service?.durationMinutes ? `${service.durationMinutes} min` : 'N/A',
         };
-      });
-  }, [selectedDateString]);
+      }).sort((a, b) => a.time.localeCompare(b.time));
+  }, [appointments, clients, services]);
 
   const formattedSelectedDate = useMemo(() => {
     if (!date) return "Carregando...";
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
 
-  if (!date) {
+  const isLoading = isLoadingClientData || isLoadingAppointments || isLoadingClients || isLoadingServices;
+
+  if (isLoading) {
     return (
       <div className="p-4 md:p-6">
         <header className="mb-6">
@@ -131,7 +167,7 @@ export default function AgendaPage() {
 
                   <div className="flex-1">
                     <div className="flex justify-between items-start">
-                        <h3 className="font-semibold text-base">{appt.service}</h3>
+                        <h3 className="font-semibold text-base">{appt.serviceName}</h3>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground bg-accent px-2 py-1 rounded-full">
                             <Clock size={12}/>
                             <span>{appt.duration}</span>
@@ -139,12 +175,12 @@ export default function AgendaPage() {
                     </div>
                     <div className="flex items-center gap-2 mt-2 text-muted-foreground">
                       <Avatar className="h-8 w-8">
-                        <AvatarImage src={appt.avatar} alt={appt.client} data-ai-hint="person portrait" />
+                        <AvatarImage src={appt.clientAvatar} alt={appt.clientName} data-ai-hint="person portrait" />
                         <AvatarFallback><User size={16}/></AvatarFallback>
                       </Avatar>
-                      <p className="text-sm">{appt.client}</p>
+                      <p className="text-sm">{appt.clientName}</p>
                     </div>
-                    <p className="text-sm text-muted-foreground mt-2">{appt.title}</p>
+                    {appt.description && <p className="text-sm text-muted-foreground mt-2">{appt.description}</p>}
                   </div>
 
                 </CardContent>

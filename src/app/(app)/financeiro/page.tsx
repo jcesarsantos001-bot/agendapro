@@ -4,10 +4,12 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { financialStats, dailyFinancials as initialDaily, weeklyFinancials as initialWeekly, monthlyFinancials as initialMonthly, mockTransactions, mockAppointments } from "@/lib/placeholder-data";
 import { DollarSign, Goal, Hourglass } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
+import { useCollection, useFirebase, useUser, useMemoFirebase } from "@/firebase";
+import { collection, query } from "firebase/firestore";
+import type { Appointment, Service } from "@/lib/types";
 
 import {
   Bar,
@@ -17,9 +19,6 @@ import {
   YAxis,
   Tooltip,
   Legend,
-  Pie,
-  PieChart,
-  Cell,
 } from "recharts";
 import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 
@@ -27,14 +26,9 @@ type RevenuePeriod = "day" | "week" | "month";
 
 export default function FinanceiroPage() {
   const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
-  const [totalRevenue, setTotalRevenue] = useState(0);
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
-  const [clientData] = useState({
-    daily: initialDaily,
-    weekly: initialWeekly,
-    monthly: initialMonthly,
-  });
+  const { firestore, user } = useFirebase();
 
   useEffect(() => {
     // This effect runs only on the client, after hydration
@@ -54,39 +48,41 @@ export default function FinanceiroPage() {
     }
   }, [revenuePeriod, currentDate]);
 
-  const paymentMethodData = useMemo(() => {
-    const filteredAppointments = mockAppointments.filter(appt => 
+  const appointmentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/appointments`));
+  }, [firestore, user]);
+
+  const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
+
+  const servicesCollection = useMemoFirebase(() => {
+    if(!firestore) return null;
+    return collection(firestore, 'services');
+  }, [firestore]);
+
+  const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
+
+  const financialData = useMemo(() => {
+    const filteredAppointments = appointments?.filter(appt => 
       currentDate ? isWithinInterval(parseISO(appt.date), timeInterval) : false
-    );
+    ) || [];
 
-    const totals = filteredAppointments.reduce((acc, appt) => {
-      const servicePrice = 75; // Assuming a fixed price for now as it's not in the data
-      if (appt.paymentStatus === 'Pago') {
-        if (appt.paymentMethod === 'Pix') {
-          acc.pix += servicePrice;
-        } else if (appt.paymentMethod === 'Dinheiro') {
-          acc.dinheiro += servicePrice;
-        } else if (appt.paymentMethod === 'Cartão') {
-          acc.cartao += servicePrice;
-        }
-      }
-      return acc;
-    }, { pix: 0, dinheiro: 0, cartao: 0 });
+    const revenue = filteredAppointments
+      .filter(t => t.paymentStatus === 'Pago')
+      .reduce((sum, t) => {
+          const service = services?.find(s => s.id === t.serviceId);
+          return sum + (service?.price || 0);
+      }, 0);
 
-    return [
-      { method: 'Pix', value: totals.pix, fill: 'var(--color-pix)' },
-      { method: 'Papel', value: totals.dinheiro, fill: 'var(--color-dinheiro)' },
-      { method: 'Cartão', value: totals.cartao, fill: 'var(--color-cartao)' },
-    ].filter(item => item.value > 0);
-  }, [timeInterval, currentDate]);
+    const pending = filteredAppointments
+      .filter(t => t.paymentStatus === 'Pendente')
+      .reduce((sum, t) => {
+          const service = services?.find(s => s.id === t.serviceId);
+          return sum + (service?.price || 0);
+      }, 0);
 
-  useEffect(() => {
-    const revenue = mockTransactions
-      .filter(t => t.status === 'received' && (currentDate ? isWithinInterval(parseISO(t.date), timeInterval) : false))
-      .reduce((sum, t) => sum + t.amount, 0);
-
-    setTotalRevenue(revenue);
-  }, [timeInterval, currentDate]);
+    return { revenue, pending };
+  }, [timeInterval, currentDate, appointments, services]);
 
   const barChartConfig = {
     received: {
@@ -99,23 +95,41 @@ export default function FinanceiroPage() {
     },
   };
   
-  const pieChartConfig = {
-    pix: { label: 'Pix', color: 'hsl(var(--chart-pix))' },
-    papel: { label: 'Dinheiro', color: 'hsl(var(--chart-dinheiro))' },
-    cartao: { label: 'Cartão', color: 'hsl(var(--chart-cartao))' },
-  };
-
   const chartData = useMemo(() => {
-    switch (revenuePeriod) {
-      case 'day':
-        return clientData.daily;
-      case 'week':
-        return clientData.weekly;
-      case 'month':
-      default:
-        return clientData.monthly;
+    if (!appointments || !services) return [];
+    
+    let data: any[] = [];
+    let received = 0;
+    let pending = 0;
+
+    appointments.forEach(appt => {
+        const service = services.find(s => s.id === appt.serviceId);
+        if (service) {
+            if (appt.paymentStatus === 'Pago') {
+                received += service.price;
+            } else {
+                pending += service.price;
+            }
+        }
+    });
+
+    if (revenuePeriod === 'month') {
+       data = [
+          { month: "Este Mês", received, pending },
+       ];
+    } else if (revenuePeriod === 'week') {
+        data = [
+            { day: "Esta Semana", received, pending },
+        ];
+    } else {
+        data = [
+            { hour: "Hoje", received, pending },
+        ];
     }
-  }, [revenuePeriod, clientData]);
+
+    return data;
+
+  }, [revenuePeriod, appointments, services]);
 
   const xAxisDataKey = useMemo(() => {
     switch (revenuePeriod) {
@@ -149,8 +163,8 @@ export default function FinanceiroPage() {
   };
   
   const yAxisFormatter = (value: number) => {
-    if (revenuePeriod === 'month') {
-      return `R$${Number(value) / 1000}k`;
+    if (value >= 1000) {
+      return `R$${(value / 1000).toFixed(1)}k`;
     }
     return `R$${value}`;
   }
@@ -163,9 +177,12 @@ export default function FinanceiroPage() {
         return 'Receita e Pendências (Semana)';
       case 'month':
       default:
-        return 'Receita e Pendências (Últimos Meses)';
+        return 'Receita e Pendências (Mês)';
     }
   }
+
+  const goal = 10000;
+  const progress = Math.min((financialData.revenue / goal) * 100, 100);
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -194,7 +211,7 @@ export default function FinanceiroPage() {
             </Select>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(totalRevenue)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(financialData.revenue)}</div>
           </CardContent>
         </Card>
         <Card>
@@ -203,7 +220,7 @@ export default function FinanceiroPage() {
             <Hourglass className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{financialStats.pending}</div>
+            <div className="text-2xl font-bold">{formatCurrency(financialData.pending)}</div>
           </CardContent>
         </Card>
       </div>
@@ -214,14 +231,14 @@ export default function FinanceiroPage() {
             <div>
               <CardTitle className="flex items-center gap-2"><Goal size={20}/> Meta Mensal</CardTitle>
               <CardDescription>
-                Progresso para a meta de {financialStats.goal}
+                Progresso para a meta de {formatCurrency(goal)}
               </CardDescription>
             </div>
-            <span className="font-bold text-primary text-lg">{financialStats.progress}%</span>
+            <span className="font-bold text-primary text-lg">{progress.toFixed(0)}%</span>
           </div>
         </CardHeader>
         <CardContent>
-          <Progress value={financialStats.progress} className="h-3" />
+          <Progress value={progress} className="h-3" />
         </CardContent>
       </Card>
       

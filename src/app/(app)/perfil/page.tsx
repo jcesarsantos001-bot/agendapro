@@ -5,9 +5,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { toast } from "@/hooks/use-toast";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useToast } from "@/hooks/use-toast";
 import {
   ChevronRight,
   LogOut,
@@ -16,28 +14,30 @@ import {
   Upload,
   Save,
   Briefcase,
-  DollarSign,
   Clock,
   Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from 'next/link';
+import { useUser, useAuth } from "@/firebase";
 
 export default function PerfilPage() {
   const router = useRouter();
-  const userAvatar =
-    PlaceHolderImages.find((img) => img.id === "main-user-avatar")?.imageUrl ||
-    "";
+  const { toast } = useToast();
   const [activeTheme, setActiveTheme] = useState("purple");
-  
+  const auth = useAuth();
+  const { user } = useUser();
 
-  const handleLogout = () => {
-    toast({
-      title: "Logout realizado",
-      description: "Você foi desconectado com sucesso.",
-    });
-    router.push("/login");
+  const handleLogout = async () => {
+    if (auth) {
+      await auth.signOut();
+      toast({
+        title: "Logout realizado",
+        description: "Você foi desconectado com sucesso.",
+      });
+      router.push("/login");
+    }
   };
 
   const handleSaveChanges = () => {
@@ -70,11 +70,11 @@ export default function PerfilPage() {
         
         <div className="flex flex-col items-center mb-8">
             <Avatar className="h-24 w-24 mb-4 border-4 border-primary/50 shadow-lg">
-                <AvatarImage src={userAvatar} data-ai-hint="person portrait" />
+                <AvatarImage src={user?.photoURL || ''} data-ai-hint="person portrait" />
                 <AvatarFallback className="text-4xl"><User /></AvatarFallback>
             </Avatar>
-            <h2 className="text-2xl font-semibold">Maria Silva</h2>
-            <p className="text-muted-foreground">maria.silva@email.com</p>
+            <h2 className="text-2xl font-semibold">{user?.displayName || 'Usuário'}</h2>
+            <p className="text-muted-foreground">{user?.email}</p>
         </div>
 
         <Card className="mb-6">

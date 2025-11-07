@@ -7,26 +7,58 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, User, Phone } from 'lucide-react';
+import { ArrowLeft, User, Phone, Mail } from 'lucide-react';
 import Link from 'next/link';
+import { useFirebase, useUser } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 export default function NovoClientePage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { firestore } = useFirebase();
+  const { user } = useUser();
+
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
 
-  const handleSave = () => {
-    // Here you would typically save the client to your database
-    console.log({ name, phone });
+  const handleSave = async () => {
+    if (!firestore || !user) {
+        toast({
+            variant: "destructive",
+            title: 'Erro de Autenticação',
+            description: 'Você precisa estar logado para salvar um cliente.',
+        });
+        return;
+    }
 
-    toast({
-      title: 'Cliente Salvo!',
-      description: `${name} foi adicionado(a) à sua lista de clientes.`,
-    });
+    try {
+        const clientsCollection = collection(firestore, `users/${user.uid}/clients`);
+        await addDoc(clientsCollection, {
+            name,
+            phone,
+            email,
+            userId: user.uid,
+            avatar: `https://picsum.photos/seed/${Math.random()}/100/100`, // Placeholder avatar
+        });
 
-    router.push('/clientes');
+        toast({
+          title: 'Cliente Salvo!',
+          description: `${name} foi adicionado(a) à sua lista de clientes.`,
+        });
+
+        router.push('/clientes');
+    } catch (error) {
+        console.error("Erro ao salvar cliente: ", error);
+        toast({
+            variant: "destructive",
+            title: 'Erro ao Salvar',
+            description: 'Não foi possível salvar o cliente. Verifique as permissões do Firestore.',
+        });
+    }
   };
+
+  const isFormValid = name && (phone || email);
 
   return (
     <div className="p-4 md:p-6">
@@ -57,6 +89,21 @@ export default function NovoClientePage() {
             onChange={(e) => setName(e.target.value)}
           />
         </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="email" className="flex items-center gap-2 text-muted-foreground">
+            <Mail size={16} />
+            Email
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="email@exemplo.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        
         <div className="space-y-2">
           <Label htmlFor="phone" className="flex items-center gap-2 text-muted-foreground">
             <Phone size={16} />
@@ -71,7 +118,7 @@ export default function NovoClientePage() {
           />
         </div>
 
-        <Button onClick={handleSave} className="w-full py-6 text-lg" disabled={!name || !phone}>
+        <Button onClick={handleSave} className="w-full py-6 text-lg" disabled={!isFormValid}>
           Salvar Cliente
         </Button>
       </div>

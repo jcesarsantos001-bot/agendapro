@@ -5,28 +5,28 @@ import { useState, useMemo, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { mockAppointments, mockClients } from '@/lib/placeholder-data';
-import type { Appointment as AppointmentType } from "@/lib/placeholder-data";
+import type { Appointment as AppointmentType, Client, Service } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { formatISO } from 'date-fns';
+import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
+import { collection, doc, updateDoc, query, where } from 'firebase/firestore';
 
-type EnrichedAppointment = AppointmentType & { client?: string };
-
-const allAppointments: EnrichedAppointment[] = mockAppointments.map(appt => {
-    const client = mockClients.find(c => c.id === appt.clientId);
-    return { ...appt, client: client?.name || 'Cliente desconhecido' };
-});
+type EnrichedAppointment = AppointmentType & { clientName?: string, serviceName?: string };
 
 export default function ControlePage() {
   const [selectedClientId, setSelectedClientId] = useState<string | 'all'>('all');
   const [date, setDate] = useState<Date | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const { firestore } = useFirebase();
+  const { user } = useUser();
 
   useEffect(() => {
-    // Set the initial date only on the client to avoid hydration mismatch
     setDate(new Date());
+    setIsLoading(false);
   }, []);
 
   const selectedDateString = useMemo(() => {
@@ -34,19 +34,59 @@ export default function ControlePage() {
     return formatISO(date, { representation: 'date' });
   }, [date]);
 
-  const filteredAppointments = useMemo(() => {
-    // If date is not set yet (on server or initial client render), show all appointments to prevent mismatch.
-    if (!date) {
-      return allAppointments;
+  const appointmentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, `users/${user.uid}/appointments`));
+  }, [firestore, user]);
+
+  const { data: appointments, isLoading: isLoadingAppointments } = useCollection<AppointmentType>(appointmentsQuery);
+
+  const clientsCollection = useMemoFirebase(() => {
+    if(!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/clients`);
+  }, [firestore, user]);
+
+  const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
+
+  const servicesCollection = useMemoFirebase(() => {
+    if(!firestore) return null;
+    return collection(firestore, 'services');
+  }, [firestore]);
+
+  const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
+
+  const handleStatusChange = async (appointmentId: string, newStatus: "Pago" | "Pendente", newMethod: "Pix" | "Dinheiro" | "Cartão" | "Nenhum") => {
+    if (!firestore || !user) return;
+    const appointmentRef = doc(firestore, `users/${user.uid}/appointments`, appointmentId);
+    try {
+      await updateDoc(appointmentRef, { 
+        paymentStatus: newStatus,
+        paymentMethod: newMethod === "Nenhum" && newStatus === "Pago" ? "Pix" : newMethod
+      });
+    } catch (error) {
+      console.error("Error updating payment status:", error);
     }
-    return allAppointments.filter(appt => {
+  };
+  
+  const filteredAppointments = useMemo(() => {
+    if (!appointments || !clients || !services) return [];
+    
+    return appointments.filter(appt => {
       const isClientMatch = selectedClientId === 'all' || appt.clientId === selectedClientId;
       const isDateMatch = !selectedDateString || appt.date === selectedDateString;
       return isClientMatch && isDateMatch;
+    }).map(appt => {
+      const client = clients.find(c => c.id === appt.clientId);
+      const service = services.find(s => s.id === appt.serviceId);
+      return { 
+        ...appt, 
+        clientName: client?.name || 'Cliente desconhecido',
+        serviceName: service?.name || 'Serviço desconhecido',
+      };
     });
-  }, [selectedClientId, selectedDateString, date]);
+  }, [selectedClientId, selectedDateString, date, appointments, clients, services]);
   
-  if (!date) {
+  if (isLoading || isLoadingAppointments || isLoadingClients || isLoadingServices) {
     return (
       <div className="p-4 md:p-6">
         <header className="mb-6 space-y-4">
@@ -88,7 +128,7 @@ export default function ControlePage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os Clientes</SelectItem>
-              {mockClients.map((client) => (
+              {clients && clients.map((client) => (
                 <SelectItem key={client.id} value={client.id}>
                   {client.name}
                 </SelectItem>
@@ -124,21 +164,46 @@ export default function ControlePage() {
                 <Card key={appt.id}>
                     <CardHeader className="pb-4">
                         <div className="flex justify-between items-start">
-                        <div>
-                            <CardTitle className="text-base">{appt.client}</CardTitle>
-                            <p className="text-sm text-muted-foreground">{appt.service}</p>
-                        </div>
-                        <Badge variant={isPaid ? 'default' : 'destructive'} className={cn(
-                            isPaid ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20'
-                        )}>
-                            {appt.paymentStatus}
-                        </Badge>
+                          <div>
+                              <CardTitle className="text-base">{appt.clientName}</CardTitle>
+                              <p className="text-sm text-muted-foreground">{appt.serviceName}</p>
+                          </div>
+                          <Select 
+                            value={appt.paymentStatus}
+                            onValueChange={(value: "Pago" | "Pendente") => handleStatusChange(appt.id, value, appt.paymentMethod)}
+                          >
+                            <SelectTrigger className={cn("w-28 text-xs font-bold", isPaid ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20')}>
+                               <SelectValue/>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Pendente">Pendente</SelectItem>
+                                <SelectItem value="Pago">Pago</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
                     </CardHeader>
                     <CardContent className="flex items-center gap-4 text-sm pt-0">
-                        <div className="flex-1 space-y-1">
+                      <div className="flex-1 space-y-1">
                           <p className="text-xs font-medium text-muted-foreground">Forma de Pagamento</p>
-                          <p className="font-semibold">{appt.paymentMethod}</p>
+                           <Select 
+                            value={appt.paymentMethod}
+                            onValueChange={(value: "Pix" | "Dinheiro" | "Cartão" | "Nenhum") => handleStatusChange(appt.id, appt.paymentStatus, value)}
+                            disabled={!isPaid}
+                          >
+                            <SelectTrigger className="w-32 h-8 text-xs">
+                               <SelectValue/>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Nenhum">Nenhum</SelectItem>
+                                <SelectItem value="Pix">Pix</SelectItem>
+                                <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+                                <SelectItem value="Cartão">Cartão</SelectItem>
+                            </SelectContent>
+                          </Select>
+                      </div>
+                       <div className="flex-1 space-y-1">
+                          <p className="text-xs font-medium text-muted-foreground">Data e Hora</p>
+                          <p className="font-semibold">{format(new Date(appt.date), 'dd/MM/yy')} às {appt.time}</p>
                         </div>
                     </CardContent>
                 </Card>
