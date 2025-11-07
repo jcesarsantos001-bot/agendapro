@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -14,8 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { mockAppointments } from '@/lib/placeholder-data';
 import type { Appointment } from "@/lib/placeholder-data";
-import { Calendar } from '@/components/ui/calendar';
-import { formatISO } from 'date-fns';
 
 type PaymentStatus = "Pago" | "Pendente";
 type PaymentMethod = "Nenhum" | "Pix" | "Dinheiro" | "Cartão";
@@ -30,6 +27,8 @@ function AppointmentPaymentCard({
   onStatusChange: (id: string, status: PaymentStatus) => void;
   onMethodChange: (id: string, method: PaymentMethod) => void;
 }) {
+  const isPaid = appointment.paymentStatus === 'Pago';
+
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -38,8 +37,8 @@ function AppointmentPaymentCard({
             <CardTitle className="text-base">{appointment.client}</CardTitle>
             <p className="text-sm text-muted-foreground">{appointment.service}</p>
           </div>
-          <Badge variant={appointment.paymentStatus === 'Pago' ? 'default' : 'destructive'} className={cn(
-            appointment.paymentStatus === 'Pago' ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20'
+          <Badge variant={isPaid ? 'default' : 'destructive'} className={cn(
+            isPaid ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20'
           )}>
             {appointment.paymentStatus}
           </Badge>
@@ -62,24 +61,24 @@ function AppointmentPaymentCard({
           </Select>
         </div>
 
-        {appointment.paymentStatus === 'Pago' && (
-          <div className="flex-1 space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">Forma de Pagamento</label>
-            <Select
-              value={appointment.paymentMethod}
-              onValueChange={(value: PaymentMethod) => onMethodChange(appointment.id, value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Forma de Pgto." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Pix">Pix</SelectItem>
-                <SelectItem value="Dinheiro">Dinheiro</SelectItem>
-                <SelectItem value="Cartão">Cartão</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+        <div className="flex-1 space-y-2">
+          <label className="text-xs font-medium text-muted-foreground">Forma de Pagamento</label>
+          <Select
+            value={appointment.paymentMethod}
+            onValueChange={(value: PaymentMethod) => onMethodChange(appointment.id, value)}
+            disabled={!isPaid}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Forma de Pgto." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Pix">Pix</SelectItem>
+              <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+              <SelectItem value="Cartão">Cartão</SelectItem>
+              {!isPaid && <SelectItem value="Nenhum" disabled>Nenhum</SelectItem>}
+            </SelectContent>
+          </Select>
+        </div>
       </CardContent>
     </Card>
   );
@@ -94,7 +93,9 @@ export default function ControlePage() {
         appt.id === id ? { 
             ...appt, 
             paymentStatus: status,
-            paymentMethod: status === 'Pendente' ? 'Nenhum' : appt.paymentMethod === 'Nenhum' ? 'Pix' : appt.paymentMethod,
+            // If status is "Pendente", force method to "Nenhum".
+            // If changing to "Pago", set a default method if it was "Nenhum".
+            paymentMethod: status === 'Pendente' ? 'Nenhum' : (appt.paymentMethod === 'Nenhum' ? 'Pix' : appt.paymentMethod),
         } : appt
     ));
   };
