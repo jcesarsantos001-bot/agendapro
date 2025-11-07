@@ -2,14 +2,18 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DollarSign, Goal, Hourglass, Briefcase, Percent } from "lucide-react";
+import { DollarSign, Goal, Hourglass, Briefcase, Percent, ArrowRight } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
-import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
+import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO, format } from "date-fns";
+import { ptBR } from 'date-fns/locale';
 import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from "@/firebase";
 import { collection, query, doc } from "firebase/firestore";
 import type { Appointment, Service, UserProfile, Employee } from "@/lib/types";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import Link from 'next/link';
 
 import {
   Bar,
@@ -24,16 +28,22 @@ import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } 
 import { Skeleton } from "@/components/ui/skeleton";
 
 type RevenuePeriod = "day" | "week" | "month";
+type EnrichedAppointment = Appointment & {
+  clientName?: string,
+  serviceName?: string,
+  price?: number,
+}
+
 
 export default function FinanceiroPage() {
   const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("all");
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
+  const [isPendingSheetOpen, setIsPendingSheetOpen] = useState(false);
 
   const { firestore, user } = useFirebase();
 
   useEffect(() => {
-    // This effect runs only on the client, after hydration
     setCurrentDate(new Date());
   }, []);
 
@@ -52,7 +62,7 @@ export default function FinanceiroPage() {
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
   const timeInterval = useMemo(() => {
-    const now = currentDate || new Date(); // Use current date if available, otherwise fallback
+    const now = currentDate || new Date(); 
     switch (revenuePeriod) {
       case "day":
         return { start: startOfDay(now), end: endOfDay(now) };
@@ -77,39 +87,54 @@ export default function FinanceiroPage() {
   }, [firestore]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
+  
+  const clientsCollection = useMemoFirebase(() => {
+      if(!firestore || !user) return null;
+      return collection(firestore, `users/${user.uid}/clients`);
+  }, [firestore, user]);
+  const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
+
 
   const selectedEmployee = useMemo(() => {
     if (selectedEmployeeId === 'all' || !employees) return null;
     return employees.find(e => e.id === selectedEmployeeId);
   }, [selectedEmployeeId, employees]);
 
-  const financialData = useMemo(() => {
-    const filteredAppointments = appointments?.filter(appt => {
-      const inInterval = currentDate ? isWithinInterval(parseISO(appt.date), timeInterval) : false;
+  const filteredAppointments = useMemo(() => {
+    if (!currentDate || !appointments || !clients) return [];
+    
+    return appointments.filter(appt => {
+      const inInterval = isWithinInterval(parseISO(appt.date), timeInterval);
       const employeeMatches = selectedEmployeeId === 'all' || appt.employeeId === selectedEmployeeId;
       return inInterval && employeeMatches;
-    }) || [];
+    }).map(appt => {
+        const client = clients.find(c => c.id === appt.clientId);
+        const service = services?.find(s => s.id === appt.serviceId);
+        return {
+            ...appt,
+            clientName: client?.name || 'Cliente desconhecido',
+            serviceName: service?.name || 'Serviço desconhecido',
+            price: service?.price || 0,
+        }
+    });
+  }, [timeInterval, currentDate, appointments, services, selectedEmployeeId, clients]);
 
+
+  const { revenue, pending, commission, pendingAppointments } = useMemo(() => {
     const revenue = filteredAppointments
       .filter(t => t.paymentStatus === 'Pago')
-      .reduce((sum, t) => {
-          const service = services?.find(s => s.id === t.serviceId);
-          return sum + (service?.price || 0);
-      }, 0);
+      .reduce((sum, t) => sum + t.price, 0);
 
-    const pending = filteredAppointments
-      .filter(t => t.paymentStatus === 'Pendente')
-      .reduce((sum, t) => {
-          const service = services?.find(s => s.id === t.serviceId);
-          return sum + (service?.price || 0);
-      }, 0);
+    const pendingAppointmentsList = filteredAppointments.filter(t => t.paymentStatus === 'Pendente');
+
+    const pending = pendingAppointmentsList.reduce((sum, t) => sum + t.price, 0);
 
     const commission = selectedEmployee?.commissionPercentage
       ? revenue * (selectedEmployee.commissionPercentage / 100)
       : 0;
 
-    return { revenue, pending, commission };
-  }, [timeInterval, currentDate, appointments, services, selectedEmployeeId, selectedEmployee]);
+    return { revenue, pending, commission, pendingAppointments: pendingAppointmentsList };
+  }, [filteredAppointments, selectedEmployee]);
 
   const barChartConfig = {
     received: { label: "Recebido", color: "hsl(var(--chart-pix))" },
@@ -126,15 +151,15 @@ export default function FinanceiroPage() {
     }
     const data = { 
       name: dataKey, 
-      received: financialData.revenue, 
-      pending: financialData.pending,
+      received: revenue, 
+      pending: pending,
       commission: 0,
     };
     if (selectedEmployeeId !== 'all') {
-      data.commission = financialData.commission;
+      data.commission = commission;
     }
     return [data];
-  }, [revenuePeriod, financialData, selectedEmployeeId]);
+  }, [revenuePeriod, revenue, pending, commission, selectedEmployeeId]);
 
 
   const getRevenueTitle = () => {
@@ -184,9 +209,9 @@ export default function FinanceiroPage() {
 
 
   const goal = userProfile?.monthlyGoal ?? 10000;
-  const progress = Math.min((financialData.revenue / goal) * 100, 100);
+  const progress = Math.min((revenue / goal) * 100, 100);
 
-  if (!currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees) {
+  if (!currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients) {
     return (
        <div className="p-4 md:p-6 space-y-6">
         <header>
@@ -211,6 +236,7 @@ export default function FinanceiroPage() {
   }
 
   return (
+    <>
     <div className="p-4 md:p-6 space-y-6">
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Visão Financeira</h1>
@@ -255,10 +281,13 @@ export default function FinanceiroPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(financialData.revenue)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(revenue)}</div>
           </CardContent>
         </Card>
-        <Card>
+        <Card
+            className="cursor-pointer hover:bg-muted/50 transition-colors"
+            onClick={() => setIsPendingSheetOpen(true)}
+          >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
              <div className="grid gap-1">
                 <CardTitle className="text-sm font-medium">Pagamentos Pendentes</CardTitle>
@@ -267,7 +296,7 @@ export default function FinanceiroPage() {
             <Hourglass className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(financialData.pending)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(pending)}</div>
           </CardContent>
         </Card>
       </div>
@@ -282,7 +311,7 @@ export default function FinanceiroPage() {
             <Percent className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-primary">{formatCurrency(financialData.commission)}</div>
+            <div className="text-2xl font-bold text-primary">{formatCurrency(commission)}</div>
           </CardContent>
         </Card>
       )}
@@ -352,5 +381,43 @@ export default function FinanceiroPage() {
       </Card>
 
     </div>
+    <Sheet open={isPendingSheetOpen} onOpenChange={setIsPendingSheetOpen}>
+        <SheetContent>
+            <SheetHeader>
+                <SheetTitle>Pagamentos Pendentes</SheetTitle>
+                <SheetDescription>
+                    Lista de todos os agendamentos com pagamento pendente no período selecionado.
+                </SheetDescription>
+            </SheetHeader>
+            <div className="py-4 space-y-3 h-[calc(100%-150px)] overflow-y-auto">
+                {pendingAppointments.length > 0 ? (
+                    pendingAppointments.map(appt => (
+                        <Card key={appt.id} className="bg-muted/50">
+                            <CardContent className="p-3 flex justify-between items-center">
+                                <div>
+                                    <p className="font-semibold">{appt.clientName}</p>
+                                    <p className="text-sm text-muted-foreground">{format(parseISO(appt.date), 'dd/MM/yyyy')} - {appt.time}</p>
+                                </div>
+                                <p className="font-bold text-destructive">{formatCurrency(appt.price)}</p>
+                            </CardContent>
+                        </Card>
+                    ))
+                ) : (
+                    <p className="text-center text-muted-foreground pt-10">
+                        Nenhum pagamento pendente encontrado.
+                    </p>
+                )}
+            </div>
+            <div className="absolute bottom-6 left-6 right-6">
+                <Button asChild className="w-full">
+                    <Link href="/controle">
+                        Ir para Controle de Pagamentos
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                </Button>
+            </div>
+        </SheetContent>
+    </Sheet>
+    </>
   );
 }
