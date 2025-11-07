@@ -173,34 +173,34 @@ export const financialStats = {
 };
 
 export const monthlyFinancials = [
-  { month: "Jan", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-  { month: "Fev", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-  { month: "Mar", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-  { month: "Abr", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-  { month: "Mai", received: Math.floor(Math.random() * 5000) + 1000, pending: Math.floor(Math.random() * 2000) },
-  { month: "Jun", received: 8500, pending: 1200 },
+  { month: "Jan", received: 0, pending: 0 },
+  { month: "Fev", received: 0, pending: 0 },
+  { month: "Mar", received: 0, pending: 0 },
+  { month: "Abr", received: 0, pending: 0 },
+  { month: "Mai", received: 0, pending: 0 },
+  { month: "Jun", received: 0, pending: 0 },
 ];
 
 export const weeklyFinancials = [
-  { day: "Dom", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-  { day: "Seg", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-  { day: "Ter", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-  { day: "Qua", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-  { day: "Qui", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-  { day: "Sex", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
-  { day: "Sáb", received: Math.floor(Math.random() * 500), pending: Math.floor(Math.random() * 200) },
+  { day: "Dom", received: 0, pending: 0 },
+  { day: "Seg", received: 0, pending: 0 },
+  { day: "Ter", received: 0, pending: 0 },
+  { day: "Qua", received: 0, pending: 0 },
+  { day: "Qui", received: 0, pending: 0 },
+  { day: "Sex", received: 0, pending: 0 },
+  { day: "Sáb", received: 0, pending: 0 },
 ];
 
 export const dailyFinancials = [
   { hour: "08:00", received: 0, pending: 0 },
-  { hour: "09:00", received: 75, pending: 0 },
-  { hour: "10:00", received: 50, pending: 50 },
+  { hour: "09:00", received: 0, pending: 0 },
+  { hour: "10:00", received: 0, pending: 0 },
   { hour: "11:00", received: 0, pending: 0 },
   { hour: "12:00", received: 0, pending: 0 },
   { hour: "13:00", received: 0, pending: 0 },
-  { hour: "14:00", received: 120, pending: 30 },
+  { hour: "14:00", received: 0, pending: 0 },
   { hour: "15:00", received: 0, pending: 0 },
-  { hour: "16:00", received: 200, pending: 0 },
+  { hour: "16:00", received: 0, pending: 0 },
   { hour: "17:00", received: 0, pending: 0 },
 ];
 
