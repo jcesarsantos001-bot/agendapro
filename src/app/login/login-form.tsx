@@ -55,12 +55,11 @@ export function LoginForm() {
         title: "Login bem-sucedido!",
         description: "Redirecionando para sua agenda.",
       });
-      // The redirect is handled by the auth state listener now
       router.push("/agenda");
 
     } catch (error: any) {
       let description = "Ocorreu um erro ao tentar fazer login.";
-      if (error.code === 'auth/invalid-credential') {
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
         description = "Email ou senha incorretos. Por favor, tente novamente.";
       }
       toast({
@@ -72,15 +71,19 @@ export function LoginForm() {
   }
 
   useEffect(() => {
+    // If the user is already logged in, redirect them to the agenda.
+    // This should only run once on component mount if the user state is already resolved.
     if (!isUserLoading && user) {
         router.replace('/agenda');
     }
   }, [user, isUserLoading, router]);
 
-  // Render nothing or a loader while checking auth state and redirecting
+  // Render a loading state or nothing while checking for an existing session.
+  // Don't render the form until we know the user is not logged in.
   if (isUserLoading || user) {
-    return null; 
+    return null; // Or a loading spinner
   }
+
 
   return (
     <Form {...form}>
