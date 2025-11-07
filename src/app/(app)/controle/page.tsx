@@ -18,7 +18,7 @@ type FilterType = 'day' | 'client';
 
 export default function ControlePage() {
   const [filterType, setFilterType] = useState<FilterType>('day');
-  const [selectedClientId, setSelectedClientId] = useState<string | undefined>(undefined);
+  const [selectedClientId, setSelectedClientId] = useState<string | undefined>('all');
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -84,9 +84,12 @@ export default function ControlePage() {
     return appointments.filter(appt => {
         const appointmentDate = parseISO(appt.date);
         
-        if (filterType === 'client' && selectedClientId) {
-            // If viewing a specific client, filter by that client and the entire selected month
-            return appt.clientId === selectedClientId && isWithinInterval(appointmentDate, selectedMonthInterval);
+        if (filterType === 'client') {
+            const isWithinMonth = isWithinInterval(appointmentDate, selectedMonthInterval);
+            if (selectedClientId === 'all') {
+                return isWithinMonth;
+            }
+            return appt.clientId === selectedClientId && isWithinMonth;
         } else {
             // If viewing by day, filter by the selected day
             return appt.date === selectedDateString;
@@ -146,7 +149,11 @@ export default function ControlePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Select onValueChange={(value: FilterType) => {
                 setFilterType(value);
-                setSelectedClientId(undefined); // Reset client when changing filter type
+                if (value === 'client') {
+                    setSelectedClientId('all'); // Default to all clients when switching to client filter
+                } else {
+                    setSelectedClientId(undefined);
+                }
             }} defaultValue={filterType}>
                 <SelectTrigger>
                     <SelectValue placeholder="Filtrar por" />
@@ -163,6 +170,7 @@ export default function ControlePage() {
                 <SelectValue placeholder="Selecione o cliente" />
                 </SelectTrigger>
                 <SelectContent>
+                <SelectItem value="all">Todos os Clientes</SelectItem>
                 {clients && clients.map((client) => (
                     <SelectItem key={client.id} value={client.id}>
                     {client.name}
@@ -254,5 +262,3 @@ export default function ControlePage() {
     </div>
   );
 }
-
-    
