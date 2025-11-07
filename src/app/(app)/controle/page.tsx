@@ -3,12 +3,11 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Appointment as AppointmentType, Client, Service } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { format, formatISO, isWithinInterval, startOfMonth, endOfMonth, parseISO } from 'date-fns';
+import { format, formatISO, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
@@ -29,10 +28,23 @@ export default function ControlePage() {
     setIsLoading(false);
   }, []);
 
+  const monthInterval = useMemo(() => {
+    if (!date) return null;
+    return {
+      start: formatISO(startOfMonth(date), { representation: 'date' }),
+      end: formatISO(endOfMonth(date), { representation: 'date' }),
+    };
+  }, [date]);
+
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, `users/${user.uid}/appointments`));
-  }, [firestore, user]);
+    if (!firestore || !user || !monthInterval) return null;
+    
+    return query(
+        collection(firestore, `users/${user.uid}/appointments`),
+        where('date', '>=', monthInterval.start),
+        where('date', '<=', monthInterval.end)
+    );
+  }, [firestore, user, monthInterval]);
 
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<AppointmentType>(appointmentsQuery);
 
@@ -64,23 +76,21 @@ export default function ControlePage() {
   };
   
   const filteredAppointments = useMemo(() => {
-    if (!appointments || !clients || !services || !date) return [];
+    if (!appointments || !clients || !services) return [];
 
     const isClientSpecificFilter = selectedClientId !== 'all';
+    const isDailyFilter = !isClientSpecificFilter;
 
     return appointments.filter(appt => {
-      const isClientMatch = isClientSpecificFilter ? appt.clientId === selectedClientId : true;
-      if (!isClientMatch) return false;
-      
-      const apptDate = parseISO(appt.date);
+        const isClientMatch = isClientSpecificFilter ? appt.clientId === selectedClientId : true;
+        if (!isClientMatch) return false;
 
-      if (isClientSpecificFilter) {
-        const monthInterval = { start: startOfMonth(date), end: endOfMonth(date) };
-        return isWithinInterval(apptDate, monthInterval);
-      } else {
-        const selectedDateString = formatISO(date, { representation: 'date' });
-        return appt.date === selectedDateString;
-      }
+        if (isDailyFilter && date) {
+            const selectedDateString = formatISO(date, { representation: 'date' });
+            return appt.date === selectedDateString;
+        }
+
+        return true; // If client-specific, we already filtered by month in the query
     }).map(appt => {
       const client = clients.find(c => c.id === appt.clientId);
       const service = services.find(s => s.id === appt.serviceId);
@@ -133,7 +143,7 @@ export default function ControlePage() {
               <SelectValue placeholder="Filtrar por cliente" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os Clientes</SelectItem>
+              <SelectItem value="all">Filtrar por Dia</SelectItem>
               {clients && clients.map((client) => (
                 <SelectItem key={client.id} value={client.id}>
                   {client.name}
