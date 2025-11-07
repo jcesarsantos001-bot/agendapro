@@ -39,12 +39,9 @@ export default function PerfilPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   useEffect(() => {
-    // Load theme from local storage on mount and apply it ONLY on the client.
     const savedTheme = localStorage.getItem('app-theme') || 'purple';
     setActiveTheme(savedTheme);
-    document.body.className = ''; // Clear existing classes
-    document.body.classList.add(`theme-${savedTheme}`, 'font-body', 'antialiased');
-
+    document.body.className = `theme-${savedTheme} font-body antialiased`;
 
     if (userProfile?.monthlyGoal !== undefined) {
       setMonthlyGoal(userProfile.monthlyGoal.toString());
@@ -53,8 +50,7 @@ export default function PerfilPage() {
 
   const handleThemeChange = (themeName: string) => {
     setActiveTheme(themeName);
-    document.body.className = ''; // Clear existing classes
-    document.body.classList.add(`theme-${themeName}`, 'font-body', 'antialiased');
+    document.body.className = `theme-${themeName} font-body antialiased`;
     localStorage.setItem('app-theme', themeName);
   };
 

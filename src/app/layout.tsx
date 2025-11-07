@@ -24,8 +24,8 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
         <Script id="theme-loader" strategy="beforeInteractive">
           {`
-            // This script is intentionally left blank to prevent hydration mismatch.
-            // Theme is managed client-side in src/app/(app)/perfil/page.tsx.
+            const savedTheme = localStorage.getItem('app-theme') || 'purple';
+            document.documentElement.className = 'theme-' + savedTheme + ' font-body antialiased';
           `}
         </Script>
       </head>
