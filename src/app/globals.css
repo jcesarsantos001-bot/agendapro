@@ -37,7 +37,7 @@ body {
     --chart-pix: 217 91% 60%;
     --chart-dinheiro: 142 76% 36%;
     --chart-cartao: 340 80% 50%;
-    --chart-commission: 12 76% 61%;
+    --chart-commission: 25 80% 55%;
     --radius: 0.5rem;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -101,7 +101,7 @@ body {
     --chart-pix: 217 91% 60%;
     --chart-dinheiro: 142 76% 36%;
     --chart-cartao: 340 80% 50%;
-    --chart-commission: 12 76% 61%;
+    --chart-commission: 25 80% 55%;
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;

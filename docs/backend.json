@@ -245,6 +245,10 @@
         "total": {
           "type": "number",
           "description": "Total amount (received + pending)."
+        },
+        "commission": {
+          "type": "number",
+          "description": "Total commission to be paid in a period."
         }
       },
       "required": ["received", "pending", "total"]

@@ -64,4 +64,5 @@ export type FinancialSummary = {
     received: number;
     pending: number;
     total: number;
+    commission?: number;
 }

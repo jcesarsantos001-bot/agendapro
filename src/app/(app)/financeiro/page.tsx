@@ -12,7 +12,7 @@ import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth,
 import { ptBR } from 'date-fns/locale';
 import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from "@/firebase";
 import { collection, query, doc } from "firebase/firestore";
-import type { Appointment, Service, UserProfile, Employee, Client } from "@/lib/types";
+import type { Appointment, Service, UserProfile, Employee, Client, FinancialSummary } from "@/lib/types";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import Link from 'next/link';
 
@@ -143,7 +143,7 @@ export default function FinanceiroPage() {
   const barChartConfig = {
     received: { label: "Recebido", color: "hsl(var(--chart-pix))" },
     pending: { label: "Pendente", color: "hsl(var(--chart-pending))" },
-    commission: { label: "Comissão", color: "hsl(var(--chart-1))" },
+    commission: { label: "Comissão", color: "hsl(var(--chart-commission))" },
   };
   
   const chartData = useMemo(() => {
@@ -153,11 +153,10 @@ export default function FinanceiroPage() {
         case 'week': dataKey = 'Esta Semana'; break;
         case 'month': dataKey = 'Este Mês'; break;
     }
-    const data = { 
+    const data: {name: string, received: number, pending: number, commission?: number} = { 
       name: dataKey, 
       received: revenue, 
       pending: pending,
-      commission: 0,
     };
     if (selectedEmployeeId !== 'all') {
       data.commission = commission;
@@ -307,7 +306,7 @@ export default function FinanceiroPage() {
         </Card>
       </div>
 
-       {selectedEmployeeId !== 'all' && (
+       {selectedEmployeeId !== 'all' && selectedEmployee && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="grid gap-1">
@@ -428,4 +427,3 @@ export default function FinanceiroPage() {
   );
 }
 
-    
