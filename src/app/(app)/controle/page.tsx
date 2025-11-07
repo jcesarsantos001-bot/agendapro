@@ -1,23 +1,66 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { Appointment as AppointmentType, Client, Service } from "@/lib/types";
+import type { Appointment as AppointmentType, Client, Service, FinancialSummary } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { format, formatISO, parseISO, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { format, formatISO, parseISO, startOfMonth, endOfMonth, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollection, useFirebase, useUser, useMemoFirebase } from '@/firebase';
 import { collection, doc, updateDoc, query, where } from 'firebase/firestore';
+import { DollarSign, TrendingUp, TrendingDown, CircleDollarSign } from 'lucide-react';
 
-type EnrichedAppointment = AppointmentType & { clientName?: string, serviceName?: string };
-type FilterType = 'day' | 'client';
+type EnrichedAppointment = AppointmentType & { clientName?: string, serviceName?: string, price?: number };
+type FilterType = 'day' | 'month';
+
+const FinancialSummaryCard = ({ summary }: { summary: FinancialSummary }) => {
+    const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">Resumo do Período</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-4 text-sm">
+                <div className="flex items-center gap-2">
+                    <div className="p-2 bg-green-100 rounded-md">
+                        <TrendingUp className="h-5 w-5 text-green-600"/>
+                    </div>
+                    <div>
+                        <p className="text-muted-foreground">Recebido</p>
+                        <p className="font-bold">{formatCurrency(summary.received)}</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-2">
+                    <div className="p-2 bg-red-100 rounded-md">
+                        <TrendingDown className="h-5 w-5 text-red-600"/>
+                    </div>
+                    <div>
+                        <p className="text-muted-foreground">Pendente</p>
+                        <p className="font-bold">{formatCurrency(summary.pending)}</p>
+                    </div>
+                </div>
+            </CardContent>
+            <CardFooter className="border-t pt-4">
+                 <div className="flex items-center gap-2 w-full">
+                    <div className="p-2 bg-blue-100 rounded-md">
+                        <CircleDollarSign className="h-5 w-5 text-blue-600"/>
+                    </div>
+                    <div>
+                        <p className="text-muted-foreground">Total</p>
+                        <p className="font-bold text-lg">{formatCurrency(summary.total)}</p>
+                    </div>
+                </div>
+            </CardFooter>
+        </Card>
+    )
+}
 
 export default function ControlePage() {
-  const [filterType, setFilterType] = useState<FilterType>('day');
+  const [filterType, setFilterType] = useState<FilterType>('month');
   const [selectedClientId, setSelectedClientId] = useState<string | undefined>('all');
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [isClient, setIsClient] = useState(false);
@@ -76,24 +119,16 @@ export default function ControlePage() {
   const filteredAppointments = useMemo(() => {
     if (!appointments || !clients || !services || !date) return [];
     
-    const selectedMonthInterval = {
-        start: startOfMonth(date),
-        end: endOfMonth(date),
-    };
+    let interval;
+    if (filterType === 'month') {
+        interval = { start: startOfMonth(date), end: endOfMonth(date) };
+    } else { // 'day'
+        interval = { start: startOfDay(date), end: endOfDay(date) };
+    }
 
     return appointments.filter(appt => {
         const appointmentDate = parseISO(appt.date);
-        
-        if (filterType === 'client') {
-            const isWithinMonth = isWithinInterval(appointmentDate, selectedMonthInterval);
-            if (selectedClientId === 'all') {
-                return isWithinMonth;
-            }
-            return appt.clientId === selectedClientId && isWithinMonth;
-        } else {
-            // If viewing by day, filter by the selected day
-            return appt.date === selectedDateString;
-        }
+        return isWithinInterval(appointmentDate, interval);
 
     }).map(appt => {
       const client = clients.find(c => c.id === appt.clientId);
@@ -102,13 +137,27 @@ export default function ControlePage() {
         ...appt, 
         clientName: client?.name || 'Cliente desconhecido',
         serviceName: service?.name || 'Serviço desconhecido',
+        price: service?.price || 0,
       };
     }).sort((a, b) => {
         const dateComparison = b.date.localeCompare(a.date);
         if (dateComparison !== 0) return dateComparison;
         return b.time.localeCompare(a.time);
     });
-  }, [filterType, selectedClientId, date, selectedDateString, appointments, clients, services]);
+  }, [filterType, date, appointments, clients, services]);
+
+  const financialSummary = useMemo(() => {
+    const summary: FinancialSummary = { received: 0, pending: 0, total: 0 };
+    filteredAppointments.forEach(appt => {
+        if (appt.paymentStatus === 'Pago') {
+            summary.received += appt.price || 0;
+        } else {
+            summary.pending += appt.price || 0;
+        }
+        summary.total += appt.price || 0;
+    });
+    return summary;
+  }, [filteredAppointments]);
   
   if (!isClient || isLoadingAppointments || isLoadingClients || isLoadingServices) {
     return (
@@ -120,7 +169,6 @@ export default function ControlePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Skeleton className="h-10 w-full" />
-             <Skeleton className="h-10 w-full" />
           </div>
           <Card>
             <CardContent className="p-0 flex justify-center">
@@ -136,7 +184,6 @@ export default function ControlePage() {
     )
   }
 
-
   return (
     <div className="p-4 md:p-6">
       <header className="mb-6 space-y-4">
@@ -147,38 +194,15 @@ export default function ControlePage() {
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Select onValueChange={(value: FilterType) => {
-                setFilterType(value);
-                if (value === 'client') {
-                    setSelectedClientId('all'); // Default to all clients when switching to client filter
-                } else {
-                    setSelectedClientId(undefined);
-                }
-            }} defaultValue={filterType}>
+            <Select onValueChange={(value: FilterType) => setFilterType(value)} defaultValue={filterType}>
                 <SelectTrigger>
                     <SelectValue placeholder="Filtrar por" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="day">Filtrar por Dia</SelectItem>
-                    <SelectItem value="client">Filtrar por Cliente</SelectItem>
+                    <SelectItem value="month">Visão Mensal</SelectItem>
+                    <SelectItem value="day">Visão Diária</SelectItem>
                 </SelectContent>
             </Select>
-
-          {filterType === 'client' && (
-            <Select onValueChange={setSelectedClientId} value={selectedClientId}>
-                <SelectTrigger>
-                <SelectValue placeholder="Selecione o cliente" />
-                </SelectTrigger>
-                <SelectContent>
-                <SelectItem value="all">Todos os Clientes</SelectItem>
-                {clients && clients.map((client) => (
-                    <SelectItem key={client.id} value={client.id}>
-                    {client.name}
-                    </SelectItem>
-                ))}
-                </SelectContent>
-            </Select>
-          )}
         </div>
         <Card>
             <CardContent className="p-0 flex justify-center">
@@ -198,6 +222,7 @@ export default function ControlePage() {
                 />
             </CardContent>
         </Card>
+        <FinancialSummaryCard summary={financialSummary} />
       </header>
 
       <div className="space-y-4">
@@ -210,20 +235,9 @@ export default function ControlePage() {
                         <div className="flex justify-between items-start">
                           <div>
                               <CardTitle className="text-base">{appt.clientName}</CardTitle>
-                              <p className="text-sm text-muted-foreground">{appt.serviceName}</p>
+                              <CardDescription>{format(parseISO(appt.date), 'dd/MM/yyyy')} às {appt.time}</CardDescription>
                           </div>
-                          <Select 
-                            value={appt.paymentStatus}
-                            onValueChange={(value: "Pago" | "Pendente") => handleStatusChange(appt.id, value, appt.paymentMethod)}
-                          >
-                            <SelectTrigger className={cn("w-28 text-xs font-bold", isPaid ? 'bg-green-500/20 text-green-700 border-green-500/30' : 'bg-red-500/10 text-red-700 border-red-500/20')}>
-                               <SelectValue/>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Pendente">Pendente</SelectItem>
-                                <SelectItem value="Pago">Pago</SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <p className="font-bold text-lg">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(appt.price || 0)}</p>
                         </div>
                     </CardHeader>
                     <CardContent className="flex items-center gap-4 text-sm pt-0">
@@ -245,9 +259,20 @@ export default function ControlePage() {
                             </SelectContent>
                           </Select>
                       </div>
-                       <div className="flex-1 space-y-1">
-                          <p className="text-xs font-medium text-muted-foreground">Data e Hora</p>
-                          <p className="font-semibold">{format(parseISO(appt.date), 'dd/MM/yy')} às {appt.time}</p>
+                       <div className="flex-1 space-y-1 text-right">
+                          <p className="text-xs font-medium text-muted-foreground">Status</p>
+                          <Select 
+                            value={appt.paymentStatus}
+                            onValueChange={(value: "Pago" | "Pendente") => handleStatusChange(appt.id, value, appt.paymentMethod)}
+                          >
+                            <SelectTrigger className={cn("w-28 text-xs font-bold ml-auto", isPaid ? 'bg-green-100 text-green-700 border-green-500/30' : 'bg-red-100 text-red-700 border-red-500/20')}>
+                               <SelectValue/>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Pendente">Pendente</SelectItem>
+                                <SelectItem value="Pago">Pago</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
                     </CardContent>
                 </Card>

@@ -8,14 +8,15 @@ import {
   Wallet,
   LayoutGrid,
   User,
+  Home,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
+  { href: "/dashboard", label: "Início", icon: Home },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
-  { href: "/controle", label: "Controle", icon: LayoutGrid },
   { href: "/perfil", label: "Perfil", icon: User },
 ];
 
@@ -26,7 +27,7 @@ export default function BottomNav() {
     <div className="fixed bottom-0 left-0 right-0 h-20 bg-background/80 backdrop-blur-lg border-t border-border z-10 w-full max-w-lg mx-auto">
       <nav className="flex h-full items-center justify-around">
         {navItems.map((item) => {
-          const isActive = pathname.startsWith(item.href);
+          const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
           return (
             <Link
               key={item.href}

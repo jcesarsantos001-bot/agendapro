@@ -1,4 +1,3 @@
-
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -58,25 +57,23 @@ export function SignUpForm() {
       const user = userCredential.user;
 
       if (user) {
-        // Update Firebase Auth profile
         await updateProfile(user, { displayName: data.name });
 
-        // Create user profile in Firestore
         const userProfile = {
             id: user.uid,
             name: data.name,
             email: data.email,
-            monthlyGoal: 10000, // Default monthly goal
+            monthlyGoal: 10000,
         };
         const userDocRef = doc(firestore, 'users', user.uid);
         await setDoc(userDocRef, userProfile);
         
         toast({
           title: "Cadastro realizado com sucesso!",
-          description: "Você será redirecionado para sua agenda.",
+          description: "Você será redirecionado para seu dashboard.",
         });
 
-        router.push("/agenda");
+        router.push("/dashboard");
       }
     } catch (error: any) {
       let description = "Ocorreu um erro ao tentar se cadastrar.";

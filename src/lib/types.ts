@@ -1,4 +1,3 @@
-
 export type Appointment = {
   id: string;
   date: string; // ISO Date string
@@ -41,4 +40,10 @@ export type UserProfile = {
     name: string;
     email: string;
     monthlyGoal?: number;
+}
+
+export type FinancialSummary = {
+    received: number;
+    pending: number;
+    total: number;
 }

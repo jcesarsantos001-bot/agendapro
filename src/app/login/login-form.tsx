@@ -1,4 +1,3 @@
-
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,9 +52,9 @@ export function LoginForm() {
       await signInWithEmailAndPassword(auth, data.email, data.password);
       toast({
         title: "Login bem-sucedido!",
-        description: "Redirecionando para sua agenda.",
+        description: "Redirecionando para seu dashboard.",
       });
-      router.push("/agenda");
+      router.push("/dashboard");
 
     } catch (error: any) {
       let description = "Ocorreu um erro ao tentar fazer login.";
@@ -71,17 +70,13 @@ export function LoginForm() {
   }
 
   useEffect(() => {
-    // If the user is already logged in, redirect them to the agenda.
-    // This should only run once on component mount if the user state is already resolved.
     if (!isUserLoading && user) {
-        router.replace('/agenda');
+        router.replace('/dashboard');
     }
   }, [user, isUserLoading, router]);
 
-  // Render a loading state or nothing while checking for an existing session.
-  // Don't render the form until we know the user is not logged in.
   if (isUserLoading || user) {
-    return null; // Or a loading spinner
+    return null;
   }
 
 

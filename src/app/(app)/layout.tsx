@@ -19,7 +19,7 @@ export default function AppLayout({
             <h1 className="text-xl font-bold text-primary">AgendaPro</h1>
           </div>
           <Button variant="ghost" size="icon" asChild>
-            <Link href="/agenda">
+            <Link href="/dashboard">
               <Home className="h-5 w-5" />
               <span className="sr-only">Início</span>
             </Link>

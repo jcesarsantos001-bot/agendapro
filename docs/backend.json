@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -170,6 +169,27 @@
         "price",
         "userId"
       ]
+    },
+    "FinancialSummary": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "FinancialSummary",
+        "type": "object",
+        "description": "Represents a summary of financial data.",
+        "properties": {
+            "received": {
+                "type": "number",
+                "description": "Total amount received in a period."
+            },
+            "pending": {
+                "type": "number",
+                "description": "Total amount pending in a period."
+            },
+            "total": {
+                "type": "number",
+                "description": "Total amount (received + pending)."
+            }
+        },
+        "required": ["received", "pending", "total"]
     }
   },
   "auth": {
