@@ -1,3 +1,4 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
@@ -27,17 +28,16 @@ export default function RootLayout({
             (function() {
               try {
                 const theme = localStorage.getItem('app-theme') || 'purple';
-                // We are attaching the theme to the body element
-                // Note: The body element may not be available at this point with 'beforeInteractive'
-                // A better approach is to add a class to documentElement and style based on that,
-                // but to match the existing logic in profile page, we will try to set it on body.
-                // If body is not there, we will wait for DOMContentLoaded.
+                // This function will apply the theme to the body.
                 const applyTheme = () => {
                   document.body.className = 'theme-' + theme + ' font-body antialiased';
                 };
-                if (document.body) {
+
+                // Check if the DOM is already loaded. If so, apply the theme immediately.
+                if (document.readyState === 'complete' || document.readyState === 'interactive') {
                   applyTheme();
                 } else {
+                  // Otherwise, wait for the DOMContentLoaded event.
                   window.addEventListener('DOMContentLoaded', applyTheme);
                 }
               } catch (e) {}
