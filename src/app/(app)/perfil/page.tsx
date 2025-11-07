@@ -62,18 +62,6 @@ export default function PerfilPage() {
     localStorage.setItem('app-theme', themeName);
   };
 
-
-  const handleLogout = async () => {
-    if (auth) {
-      await auth.signOut();
-      toast({
-        title: "Logout realizado",
-        description: "Você foi desconectado com sucesso.",
-      });
-      router.push("/login");
-    }
-  };
-
   const handleSaveChanges = async () => {
     if (!userProfileDoc) {
       toast({
@@ -103,11 +91,6 @@ export default function PerfilPage() {
     }
   }
 
-  const menuItems = [
-    { icon: User, text: "Editar Perfil", href: "#" },
-    { icon: Briefcase, text: "Cadastro de Serviços", href: "/servicos" },
-  ];
-
   const themes = [
     { name: "purple", label: "Púrpura", color: "bg-purple-500" },
     { name: "blue", label: "Azul", color: "bg-blue-500" },
@@ -130,22 +113,6 @@ export default function PerfilPage() {
             <h2 className="text-2xl font-semibold">{user?.displayName || 'Usuário'}</h2>
             <p className="text-muted-foreground">{user?.email}</p>
         </div>
-
-        <Card className="mb-6">
-            <CardContent className="p-2">
-                <ul className="divide-y">
-                    {menuItems.map((item, index) => (
-                        <li key={index}>
-                            <Link href={item.href} className="flex items-center w-full p-4 text-left hover:bg-accent rounded-lg transition-colors">
-                                <item.icon className="h-5 w-5 mr-4 text-primary" />
-                                <span className="flex-1 font-medium">{item.text}</span>
-                                <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            </CardContent>
-        </Card>
 
         <Card className="mb-6">
             <CardHeader>
@@ -216,10 +183,6 @@ export default function PerfilPage() {
             <Button className="w-full gap-2 py-6 text-base" onClick={handleSaveChanges}>
                 <Save size={18} />
                 Salvar Alterações
-            </Button>
-            <Button variant="destructive" className="w-full gap-2 py-6 text-base" onClick={handleLogout}>
-                <LogOut size={18} />
-                Sair da Conta
             </Button>
         </div>
       </div>
