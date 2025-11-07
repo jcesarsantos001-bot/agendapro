@@ -6,9 +6,9 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useAuth, useFirebase, addDocumentNonBlocking } from "@/firebase";
+import { useAuth, useFirebase } from "@/firebase";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, collection } from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -66,7 +66,7 @@ export function SignUpForm() {
         };
         const userDocRef = doc(firestore, 'users', user.uid);
         // This is a non-blocking write
-        addDocumentNonBlocking(collection(firestore, 'users'), userProfile);
+        await setDoc(userDocRef, userProfile);
         
         toast({
           title: "Cadastro realizado com sucesso!",
