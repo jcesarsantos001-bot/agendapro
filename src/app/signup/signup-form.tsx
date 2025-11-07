@@ -117,7 +117,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
             <FormItem>
               <FormLabel className="flex items-center gap-2"><Building size={16}/> Nome da Empresa</FormLabel>
               <FormControl>
-                <Input placeholder="Sua Empresa Inc." {...field} />
+                <Input placeholder="Nome da nova empresa" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -128,9 +128,9 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="flex items-center gap-2"><UserIcon size={16}/> Seu Nome</FormLabel>
+              <FormLabel className="flex items-center gap-2"><UserIcon size={16}/> Nome do Proprietário</FormLabel>
               <FormControl>
-                <Input placeholder="Nome do Proprietário" {...field} />
+                <Input placeholder="Nome do seu cliente" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -141,9 +141,9 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email do Proprietário</FormLabel>
+              <FormLabel>Email de Acesso (do Cliente)</FormLabel>
               <FormControl>
-                <Input placeholder="seu@email.com" {...field} />
+                <Input placeholder="cliente@email.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -154,12 +154,12 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Senha de Acesso</FormLabel>
+              <FormLabel>Senha de Acesso (para o Cliente)</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input 
                     type={showPassword ? "text" : "password"} 
-                    placeholder="Senha segura" 
+                    placeholder="Crie uma senha para seu cliente" 
                     {...field} 
                   />
                   <Button
@@ -178,7 +178,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           )}
         />
         <Button type="submit" className="w-full text-lg py-6" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? "Criando..." : "Criar Conta"}
+          {form.formState.isSubmitting ? "Criando..." : "Criar Nova Organização"}
         </Button>
       </form>
     </Form>
