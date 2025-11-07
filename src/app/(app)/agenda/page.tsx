@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,7 +14,12 @@ import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 export default function AgendaPage() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(undefined);
+
+  useEffect(() => {
+    // Set the initial date only on the client to avoid hydration mismatch
+    setDate(new Date());
+  }, []);
 
   const selectedDateString = useMemo(() => {
     if (!date) return null;
@@ -37,7 +42,7 @@ export default function AgendaPage() {
   }, [selectedDateString]);
 
   const formattedSelectedDate = useMemo(() => {
-    if (!date) return "Selecione uma data";
+    if (!date) return "Carregando...";
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
 

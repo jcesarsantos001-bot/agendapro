@@ -28,6 +28,7 @@ type RevenuePeriod = "day" | "week" | "month";
 export default function FinanceiroPage() {
   const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
   const [totalRevenue, setTotalRevenue] = useState(0);
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   const [clientData, setClientData] = useState({
     daily: initialDaily,
@@ -37,6 +38,8 @@ export default function FinanceiroPage() {
 
   useEffect(() => {
     // This effect runs only on the client, after hydration
+    setCurrentDate(new Date());
+
     const generateRandomData = () => {
       return {
         daily: [
@@ -74,17 +77,20 @@ export default function FinanceiroPage() {
   }, []);
 
   const timeInterval = useMemo(() => {
-    const now = new Date();
+    if (!currentDate) {
+      const now = new Date();
+       return { start: startOfMonth(now), end: endOfMonth(now) };
+    }
     switch (revenuePeriod) {
       case "day":
-        return { start: startOfDay(now), end: endOfDay(now) };
+        return { start: startOfDay(currentDate), end: endOfDay(currentDate) };
       case "week":
-        return { start: startOfWeek(now), end: endOfWeek(now) };
+        return { start: startOfWeek(currentDate), end: endOfWeek(currentDate) };
       case "month":
       default:
-        return { start: startOfMonth(now), end: endOfMonth(now) };
+        return { start: startOfMonth(currentDate), end: endOfMonth(currentDate) };
     }
-  }, [revenuePeriod]);
+  }, [revenuePeriod, currentDate]);
 
   const paymentMethodData = useMemo(() => {
     const filteredAppointments = mockAppointments.filter(appt => 
@@ -319,7 +325,10 @@ export default function FinanceiroPage() {
               <PieChart>
                 <Tooltip
                   cursor={false}
-                  content={<ChartTooltipContent hideLabel formatter={(value, name) => [`${formatCurrency(Number(value))}`, pieChartConfig[name.toLowerCase() as keyof typeof pieChartConfig]?.label ]}/>}
+                  content={<ChartTooltipContent hideLabel formatter={(value, name) => {
+                    const config = pieChartConfig[name.toLowerCase() as keyof typeof pieChartConfig];
+                    return [`${formatCurrency(Number(value))}`, config?.label];
+                  }}/>}
                 />
                 <Pie
                   data={paymentMethodData}

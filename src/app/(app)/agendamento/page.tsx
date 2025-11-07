@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -23,10 +23,17 @@ import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 
 export default function AgendamentoPage() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(undefined);
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
   const { toast } = useToast();
   const { firestore } = useFirebase();
+
+  useEffect(() => {
+    // Set the initial date only on the client to avoid hydration mismatch
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Start of day
+    setDate(today);
+  }, []);
 
   const servicesCollection = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -77,7 +84,7 @@ export default function AgendamentoPage() {
               onSelect={setDate}
               className="p-0"
               locale={ptBR}
-              disabled={(date) => date < new Date(new Date().setDate(new Date().getDate() - 1))}
+              disabled={(day) => day < new Date(new Date().setDate(new Date().getDate() - 1))}
             />
           </div>
         </div>
@@ -170,5 +177,3 @@ export default function AgendamentoPage() {
     </div>
   );
 }
-
-    
