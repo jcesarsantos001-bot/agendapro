@@ -1,6 +1,6 @@
 import BottomNav from '@/components/bottom-nav';
 import { Button } from '@/components/ui/button';
-import { Home, Waves } from 'lucide-react';
+import { Home, Waves, User } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AppLayout({
@@ -19,9 +19,9 @@ export default function AppLayout({
             <h1 className="text-xl font-bold text-primary">AgendaPro</h1>
           </div>
           <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboard">
-              <Home className="h-5 w-5" />
-              <span className="sr-only">Início</span>
+            <Link href="/perfil">
+              <User className="h-5 w-5" />
+              <span className="sr-only">Perfil</span>
             </Link>
           </Button>
         </header>

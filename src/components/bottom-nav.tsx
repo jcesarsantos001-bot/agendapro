@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   User,
   Home,
+  PieChart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ const navItems = [
   { href: "/dashboard", label: "Início", icon: Home },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/clientes", label: "Clientes", icon: Users },
+  { href: "/financeiro", label: "Financeiro", icon: PieChart },
   { href: "/controle", label: "Controle", icon: Wallet },
   { href: "/perfil", label: "Perfil", icon: User },
 ];
@@ -33,17 +35,17 @@ export default function BottomNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors duration-200 w-16",
+                "flex flex-col items-center justify-center gap-1 text-muted-foreground transition-colors duration-200 w-14 text-center",
                 isActive ? "text-primary" : "hover:text-primary/80"
               )}
             >
               <item.icon
-                className="h-6 w-6"
+                className="h-5 w-5"
                 strokeWidth={isActive ? 2.5 : 2}
               />
               <span
                 className={cn(
-                  "text-xs font-medium",
+                  "text-[10px] font-medium",
                   isActive ? "font-bold" : ""
                 )}
               >
