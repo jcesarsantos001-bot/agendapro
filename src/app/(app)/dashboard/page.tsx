@@ -29,17 +29,16 @@ const formatCurrency = (value: number) => {
 export default function DashboardPage() {
     const { firestore, user } = useFirebase();
     const [isClient, setIsClient] = useState(false);
+    const [todayString, setTodayString] = useState<string | null>(null);
 
     useEffect(() => {
         setIsClient(true);
-    }, []);
-
-    const todayString = useMemo(() => {
-        return formatISO(new Date(), { representation: 'date' });
+        // Generate today's date string on the client to avoid hydration mismatch
+        setTodayString(formatISO(new Date(), { representation: 'date' }));
     }, []);
 
     const appointmentsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user || !todayString) return null;
         return query(
             collection(firestore, `users/${user.uid}/appointments`),
             where('date', '==', todayString)
@@ -92,7 +91,7 @@ export default function DashboardPage() {
         return { upcomingAppointments: upcoming.slice(0, 3), dailyRevenue: revenue };
     }, [appointments, clients, services]);
 
-    const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices;
+    const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || !todayString;
     
     if (isLoading) {
         return (
