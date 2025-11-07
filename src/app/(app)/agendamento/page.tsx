@@ -25,7 +25,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AgendamentoPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
-  const [isLoading, setIsLoading] = useState(true);
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
   const { toast } = useToast();
   const { firestore } = useFirebase();
@@ -35,7 +34,6 @@ export default function AgendamentoPage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0); // Start of day
     setDate(today);
-    setIsLoading(false);
   }, []);
 
   const servicesCollection = useMemoFirebase(() => {
@@ -81,7 +79,7 @@ export default function AgendamentoPage() {
             Selecione a Data
           </label>
           <div className="flex justify-center rounded-lg border">
-            {isLoading ? (
+            {date === undefined ? (
                 <div className="p-3 flex items-center justify-center w-full h-[300px]">
                     <Skeleton className="w-full h-full" />
                 </div>
