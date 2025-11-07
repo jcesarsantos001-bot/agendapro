@@ -4,7 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DollarSign, Goal, Hourglass, Briefcase } from "lucide-react";
+import { DollarSign, Goal, Hourglass, Briefcase, Percent } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, isWithinInterval, parseISO } from "date-fns";
 import { useCollection, useFirebase, useUser, useMemoFirebase, useDoc } from "@/firebase";
@@ -78,6 +78,11 @@ export default function FinanceiroPage() {
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
+  const selectedEmployee = useMemo(() => {
+    if (selectedEmployeeId === 'all' || !employees) return null;
+    return employees.find(e => e.id === selectedEmployeeId);
+  }, [selectedEmployeeId, employees]);
+
   const financialData = useMemo(() => {
     const filteredAppointments = appointments?.filter(appt => {
       const inInterval = currentDate ? isWithinInterval(parseISO(appt.date), timeInterval) : false;
@@ -99,12 +104,17 @@ export default function FinanceiroPage() {
           return sum + (service?.price || 0);
       }, 0);
 
-    return { revenue, pending };
-  }, [timeInterval, currentDate, appointments, services, selectedEmployeeId]);
+    const commission = selectedEmployee?.commissionPercentage
+      ? revenue * (selectedEmployee.commissionPercentage / 100)
+      : 0;
+
+    return { revenue, pending, commission };
+  }, [timeInterval, currentDate, appointments, services, selectedEmployeeId, selectedEmployee]);
 
   const barChartConfig = {
     received: { label: "Recebido", color: "hsl(var(--chart-pix))" },
     pending: { label: "Pendente", color: "hsl(var(--chart-pending))" },
+    commission: { label: "Comissão", color: "hsl(var(--chart-1))" },
   };
   
   const chartData = useMemo(() => {
@@ -114,14 +124,17 @@ export default function FinanceiroPage() {
         case 'week': dataKey = 'Esta Semana'; break;
         case 'month': dataKey = 'Este Mês'; break;
     }
-
-    return [{ 
+    const data = { 
       name: dataKey, 
       received: financialData.revenue, 
-      pending: financialData.pending 
-    }];
-
-  }, [revenuePeriod, financialData]);
+      pending: financialData.pending,
+      commission: 0,
+    };
+    if (selectedEmployeeId !== 'all') {
+      data.commission = financialData.commission;
+    }
+    return [data];
+  }, [revenuePeriod, financialData, selectedEmployeeId]);
 
 
   const getRevenueTitle = () => {
@@ -153,12 +166,12 @@ export default function FinanceiroPage() {
   const getChartTitle = () => {
      switch (revenuePeriod) {
       case 'day':
-        return 'Receita vs. Pendente (Hoje)';
+        return 'Resumo Financeiro (Hoje)';
       case 'week':
-        return 'Receita vs. Pendente (Semana)';
+        return 'Resumo Financeiro (Semana)';
       case 'month':
       default:
-        return 'Receita vs. Pendente (Mês)';
+        return 'Resumo Financeiro (Mês)';
     }
   }
   
@@ -259,6 +272,21 @@ export default function FinanceiroPage() {
         </Card>
       </div>
 
+       {selectedEmployeeId !== 'all' && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <div className="grid gap-1">
+              <CardTitle className="text-sm font-medium">Comissão a Pagar</CardTitle>
+              <CardDescription className="text-xs">{selectedEmployeeName} ({selectedEmployee?.commissionPercentage}%)</CardDescription>
+            </div>
+            <Percent className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-primary">{formatCurrency(financialData.commission)}</div>
+          </CardContent>
+        </Card>
+      )}
+
       {selectedEmployeeId === 'all' && (
         <Card>
             <CardHeader>
@@ -314,8 +342,9 @@ export default function FinanceiroPage() {
                   />}
                 />
                 <Legend content={<ChartLegendContent />} />
-                <Bar dataKey="received" fill="var(--color-received)" radius={4} />
-                <Bar dataKey="pending" fill="var(--color-pending)" radius={4} />
+                <Bar dataKey="received" fill="var(--color-received)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pending" fill="var(--color-pending)" radius={[4, 4, 0, 0]} />
+                {selectedEmployeeId !== 'all' && <Bar dataKey="commission" fill="var(--color-commission)" radius={[4, 4, 0, 0]} />}
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>
@@ -325,5 +354,3 @@ export default function FinanceiroPage() {
     </div>
   );
 }
-
-    
