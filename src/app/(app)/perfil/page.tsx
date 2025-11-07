@@ -19,11 +19,13 @@ import {
   Goal
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from 'next/link';
 import { useUser, useAuth, useFirebase, useDoc, useMemoFirebase } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { doc, updateDoc } from "firebase/firestore";
 import type { UserProfile } from "@/lib/types";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function PerfilPage() {
   const router = useRouter();
@@ -32,13 +34,21 @@ export default function PerfilPage() {
   const auth = useAuth();
   const { user } = useUser();
   const { firestore } = useFirebase();
+  const [monthlyGoal, setMonthlyGoal] = useState<string>('');
 
   const userProfileDoc = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
 
-  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
+  useEffect(() => {
+    if (userProfile?.monthlyGoal !== undefined) {
+      setMonthlyGoal(userProfile.monthlyGoal.toString());
+    }
+  }, [userProfile]);
+
 
   const handleLogout = async () => {
     if (auth) {
@@ -51,11 +61,33 @@ export default function PerfilPage() {
     }
   };
 
-  const handleSaveChanges = () => {
-    toast({
-        title: "Alterações Salvas!",
-        description: "Suas novas configurações de aparência foram aplicadas."
-    })
+  const handleSaveChanges = async () => {
+    if (!userProfileDoc) {
+      toast({
+        variant: 'destructive',
+        title: "Erro",
+        description: "Não foi possível encontrar o perfil do usuário."
+      });
+      return;
+    }
+
+    try {
+      await updateDoc(userProfileDoc, {
+        monthlyGoal: Number(monthlyGoal)
+      });
+
+      toast({
+          title: "Alterações Salvas!",
+          description: "Sua meta mensal e configurações de aparência foram atualizadas."
+      })
+    } catch(error) {
+       toast({
+          variant: 'destructive',
+          title: "Erro ao salvar",
+          description: "Não foi possível atualizar sua meta mensal."
+      });
+      console.error("Error updating monthly goal: ", error);
+    }
   }
 
   const menuItems = [
@@ -72,14 +104,6 @@ export default function PerfilPage() {
     { name: "black", label: "Preto", color: "bg-gray-800" },
   ];
   
-  const formatCurrency = (value?: number) => {
-    if (value === undefined) return 'N/A';
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(value);
-  };
-
   return (
     <div className="bg-muted/20 min-h-full">
       <div className="p-4 md:p-6">
@@ -116,13 +140,22 @@ export default function PerfilPage() {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                     <Goal size={20} />
-                    Meta Mensal
+                    Definir Meta Mensal
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <p className="text-3xl font-bold text-center p-4">
-                    {formatCurrency(userProfile?.monthlyGoal)}
-                </p>
+                <Label htmlFor="monthlyGoal" className="sr-only">Meta Mensal</Label>
+                 <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">R$</span>
+                    <Input 
+                        id="monthlyGoal"
+                        type="number"
+                        placeholder="Ex: 10000"
+                        value={monthlyGoal}
+                        onChange={(e) => setMonthlyGoal(e.target.value)}
+                        className="pl-8 text-lg font-bold"
+                    />
+                 </div>
             </CardContent>
         </Card>
         
