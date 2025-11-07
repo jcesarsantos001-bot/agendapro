@@ -33,10 +33,10 @@ export default function EditarFuncionarioPage() {
     return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
 
-  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const employeeDocRef = useMemoFirebase(() => {
-    if (!firestore || !userProfile || !employeeId) return null;
+    if (!firestore || !userProfile?.organizationId || !employeeId) return null;
     return doc(firestore, `organizations/${userProfile.organizationId}/employees`, employeeId);
   }, [firestore, userProfile, employeeId]);
 
@@ -51,7 +51,7 @@ export default function EditarFuncionarioPage() {
   }, [employee]);
 
   const handleSave = async () => {
-    if (!firestore || !user || !employeeDocRef || isSaving) return;
+    if (!firestore || !userProfile?.organizationId || !employeeDocRef || isSaving) return;
 
     if (!name.trim() || !role.trim()) {
         toast({
@@ -99,8 +99,10 @@ export default function EditarFuncionarioPage() {
   };
 
   const isFormValid = name && role;
+  
+  const isLoading = isLoadingProfile || isLoadingEmployee;
 
-  if (isLoadingEmployee) {
+  if (isLoading) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6 flex items-center gap-4">
@@ -205,3 +207,5 @@ export default function EditarFuncionarioPage() {
     </div>
   );
 }
+
+    

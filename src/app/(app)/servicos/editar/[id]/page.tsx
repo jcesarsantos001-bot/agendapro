@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -11,7 +12,7 @@ import { ArrowLeft, Briefcase, Clock, DollarSign, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
-import type { Service } from '@/lib/types';
+import type { Service, UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function EditarServicoPage() {
@@ -28,12 +29,17 @@ export default function EditarServicoPage() {
 
   const serviceId = Array.isArray(id) ? id[0] : id;
 
-  // This needs to be updated once user profile has organizationId
+  const userProfileDoc = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
   const serviceDocRef = useMemoFirebase(() => {
-    if (!firestore || !serviceId) return null;
-    // This will need the organizationId to be correct
-    return doc(firestore, 'services', serviceId);
-  }, [firestore, serviceId]);
+    if (!firestore || !userProfile?.organizationId || !serviceId) return null;
+    return doc(firestore, `organizations/${userProfile.organizationId}/services`, serviceId);
+  }, [firestore, userProfile, serviceId]);
 
   const { data: service, isLoading: isLoadingService } = useDoc<Service>(serviceDocRef);
 
@@ -46,7 +52,7 @@ export default function EditarServicoPage() {
   }, [service]);
 
   const handleSave = async () => {
-    if (!firestore || !user || !serviceId || isSaving || !service) return;
+    if (!firestore || !serviceId || isSaving || !serviceDocRef) return;
     
     if (!name.trim() || !duration || !price || Number(duration) <= 0 || Number(price) < 0) {
         toast({
@@ -59,8 +65,7 @@ export default function EditarServicoPage() {
 
     setIsSaving(true);
     try {
-      const serviceRef = doc(firestore, `organizations/${service.organizationId}/services`, serviceId);
-      await updateDoc(serviceRef, {
+      await updateDoc(serviceDocRef, {
         name,
         durationMinutes: Number(duration),
         price: Number(price),
@@ -86,7 +91,9 @@ export default function EditarServicoPage() {
 
   const isFormValid = name && duration && price && Number(duration) > 0 && Number(price) >= 0;
 
-  if (isLoadingService) {
+  const isLoading = isLoadingProfile || isLoadingService;
+
+  if (isLoading) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6 flex items-center gap-4">
@@ -190,3 +197,5 @@ export default function EditarServicoPage() {
     </div>
   );
 }
+
+    

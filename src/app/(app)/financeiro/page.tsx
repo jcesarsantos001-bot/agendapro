@@ -59,7 +59,7 @@ export default function FinanceiroPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
   }, [firestore, userProfile]);
 
@@ -79,21 +79,21 @@ export default function FinanceiroPage() {
   }, [revenuePeriod, currentDate]);
 
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return query(collection(firestore, `organizations/${userProfile.organizationId}/appointments`));
   }, [firestore, userProfile]);
 
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
 
   const servicesCollection = useMemoFirebase(() => {
-    if(!firestore || !userProfile) return null;
+    if(!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/services`);
   }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
   
   const clientsCollection = useMemoFirebase(() => {
-      if(!firestore || !userProfile) return null;
+      if(!firestore || !userProfile?.organizationId) return null;
       return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
   }, [firestore, userProfile]);
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
@@ -215,7 +215,9 @@ export default function FinanceiroPage() {
   const goal = userProfile?.monthlyGoal ?? 10000;
   const progress = Math.min((revenue / goal) * 100, 100);
 
-  if (!isClient || !currentDate || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients || isLoadingProfile) {
+  const isLoading = isLoadingProfile || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients;
+
+  if (isLoading) {
     return (
        <div className="p-4 md:p-6 space-y-6">
         <header>
@@ -425,3 +427,5 @@ export default function FinanceiroPage() {
     </>
   );
 }
+
+    

@@ -33,10 +33,10 @@ export default function EditarClientePage() {
     return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
 
-  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const clientDocRef = useMemoFirebase(() => {
-    if (!firestore || !userProfile || !clientId) return null;
+    if (!firestore || !userProfile?.organizationId || !clientId) return null;
     return doc(firestore, `organizations/${userProfile.organizationId}/clients`, clientId);
   }, [firestore, userProfile, clientId]);
 
@@ -45,13 +45,13 @@ export default function EditarClientePage() {
   useEffect(() => {
     if (client) {
       setName(client.name);
-      setPhone(client.phone);
-      setEmail(client.email);
+      setPhone(client.phone || '');
+      setEmail(client.email || '');
     }
   }, [client]);
 
   const handleSave = async () => {
-    if (!firestore || !user || !clientDocRef || isSaving) return;
+    if (!firestore || !userProfile?.organizationId || !clientDocRef || isSaving) return;
 
     if (!name.trim()) {
         toast({
@@ -89,8 +89,10 @@ export default function EditarClientePage() {
   };
 
   const isFormValid = name && (phone || email);
+  
+  const isLoading = isLoadingProfile || isLoadingClient;
 
-  if (isLoadingClient) {
+  if (isLoading) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6 flex items-center gap-4">
@@ -196,3 +198,5 @@ export default function EditarClientePage() {
     </div>
   );
 }
+
+    

@@ -45,7 +45,7 @@ export default function FuncionariosPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
   }, [firestore, userProfile]);
 
@@ -56,7 +56,7 @@ export default function FuncionariosPage() {
   };
 
   const handleDeleteEmployee = async () => {
-    if (!firestore || !user || !employeeToDelete || !userProfile) return;
+    if (!firestore || !userProfile?.organizationId || !employeeToDelete) return;
 
     try {
       const employeeRef = doc(firestore, `organizations/${userProfile.organizationId}/employees`, employeeToDelete.id);
@@ -187,3 +187,5 @@ export default function FuncionariosPage() {
     </>
   );
 }
+
+    

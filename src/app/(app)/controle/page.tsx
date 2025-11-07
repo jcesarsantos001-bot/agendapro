@@ -82,15 +82,9 @@ export default function ControlePage() {
     setIsClient(true);
   }, []);
 
-  const selectedDateString = useMemo(() => {
-    if (!date) return null;
-    return formatISO(date, { representation: 'date' });
-  }, [date]);
-
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile ) return null;
+    if (!firestore || !userProfile?.organizationId ) return null;
     
-    // Query all appointments for the organization
     return query(
         collection(firestore, `organizations/${userProfile.organizationId}/appointments`),
     );
@@ -99,28 +93,28 @@ export default function ControlePage() {
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<AppointmentType>(appointmentsQuery);
 
   const clientsCollection = useMemoFirebase(() => {
-    if(!firestore || !userProfile) return null;
+    if(!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
   }, [firestore, userProfile]);
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
   const servicesCollection = useMemoFirebase(() => {
-    if(!firestore || !userProfile) return null;
+    if(!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/services`);
   }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
   }, [firestore, userProfile]);
 
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
   const handleStatusChange = async (appointmentId: string, newStatus: "Pago" | "Pendente", newMethod: "Pix" | "Dinheiro" | "Cartão" | "Nenhum") => {
-    if (!firestore || !userProfile) return;
+    if (!firestore || !userProfile?.organizationId) return;
     const appointmentRef = doc(firestore, `organizations/${userProfile.organizationId}/appointments`, appointmentId);
     try {
       await updateDoc(appointmentRef, { 
@@ -179,7 +173,9 @@ export default function ControlePage() {
     return summary;
   }, [filteredAppointments]);
   
-  if (!isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingEmployees || isLoadingProfile) {
+  const isLoading = isLoadingProfile || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingEmployees;
+  
+  if (isLoading) {
     return (
       <div className="p-4 md:p-6">
         <header className="mb-6 space-y-4">
@@ -326,3 +322,5 @@ export default function ControlePage() {
     </div>
   );
 }
+
+    

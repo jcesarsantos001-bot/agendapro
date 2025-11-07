@@ -92,7 +92,7 @@ export default function AgendaPage() {
   }, [date]);
   
   const appointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile || !selectedDateString) return null;
+    if (!firestore || !userProfile?.organizationId || !selectedDateString) return null;
     return query(
         collection(firestore, `organizations/${userProfile.organizationId}/appointments`),
         where('date', '==', selectedDateString)
@@ -102,28 +102,28 @@ export default function AgendaPage() {
   const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
   
   const allAppointmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return query(collection(firestore, `organizations/${userProfile.organizationId}/appointments`));
   }, [firestore, userProfile]);
   
   const { data: allAppointments, isLoading: isLoadingAllAppointments } = useCollection<Appointment>(allAppointmentsQuery);
 
   const clientsCollection = useMemoFirebase(() => {
-    if(!firestore || !userProfile) return null;
+    if(!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
   }, [firestore, userProfile]);
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
   const servicesCollection = useMemoFirebase(() => {
-    if(!firestore || !userProfile) return null;
+    if(!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/services`);
   }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
   }, [firestore, userProfile]);
 
@@ -137,8 +137,9 @@ export default function AgendaPage() {
         const service = services.find(s => s.id === appt.serviceId);
         const employee = employees.find(e => e.id === appt.employeeId);
 
-        const lastVisit = allAppointments
-          .filter(a => a.clientId === appt.clientId && isBefore(parseISO(a.date), date))
+        const clientAppointments = allAppointments.filter(a => a.clientId === appt.clientId);
+        const lastVisit = clientAppointments
+          .filter(a => isBefore(parseISO(a.date), parseISO(appt.date)))
           .sort((a, b) => b.date.localeCompare(a.date))
           [0];
 
@@ -166,7 +167,7 @@ export default function AgendaPage() {
   }, [editedService]);
 
   const handleUpdateAppointment = async () => {
-    if (!firestore || !userProfile || !selectedAppointment || !editedDate || !editedTime || !editedServiceId) {
+    if (!firestore || !userProfile?.organizationId || !selectedAppointment || !editedDate || !editedTime || !editedServiceId) {
         toast({ title: "Erro", description: "Dados inválidos para atualizar.", variant: "destructive" });
         return;
     }
@@ -176,7 +177,7 @@ export default function AgendaPage() {
             date: formatISO(editedDate, { representation: 'date' }),
             time: editedTime,
             serviceId: editedServiceId,
-            employeeId: editedEmployeeId,
+            employeeId: editedEmployeeId || null,
             description: editedDescription,
         });
         toast({ title: "Sucesso!", description: "Agendamento atualizado." });
@@ -188,7 +189,7 @@ export default function AgendaPage() {
   };
 
   const handleDeleteAppointment = async () => {
-    if (!firestore || !userProfile || !appointmentToDelete) return;
+    if (!firestore || !userProfile?.organizationId || !appointmentToDelete) return;
     const appointmentRef = doc(firestore, `organizations/${userProfile.organizationId}/appointments`, appointmentToDelete.id);
     try {
         await deleteDoc(appointmentRef);
@@ -215,7 +216,7 @@ export default function AgendaPage() {
     return format(date, "EEEE, dd 'de' MMMM", { locale: ptBR });
   }, [date]);
 
-  const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments || isLoadingEmployees || isLoadingProfile;
+  const isLoading = isLoadingProfile || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments || isLoadingEmployees;
 
   if (isLoading) {
     return (
@@ -441,3 +442,5 @@ export default function AgendaPage() {
     </>
   );
 }
+
+    

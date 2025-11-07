@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -44,7 +45,7 @@ export default function ServicosPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const servicesCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/services`);
   }, [firestore, userProfile]);
 
@@ -58,7 +59,7 @@ export default function ServicosPage() {
   };
   
   const handleDeleteService = async () => {
-    if (!firestore || !serviceToDelete || !userProfile) return;
+    if (!firestore || !serviceToDelete || !userProfile?.organizationId) return;
 
     try {
       const serviceRef = doc(firestore, `organizations/${userProfile.organizationId}/services`, serviceToDelete.id);
@@ -187,3 +188,5 @@ export default function ServicosPage() {
     </>
   );
 }
+
+    

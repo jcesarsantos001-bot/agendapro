@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -29,7 +30,6 @@ const formatCurrency = (value: number) => {
 
 export default function DashboardPage() {
     const { firestore, user } = useFirebase();
-    const [isClient, setIsClient] = useState(false);
     const [todayString, setTodayString] = useState<string | null>(null);
 
     const userProfileDoc = useMemoFirebase(() => {
@@ -40,13 +40,12 @@ export default function DashboardPage() {
     const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
     useEffect(() => {
-        setIsClient(true);
         // Generate today's date string on the client to avoid hydration mismatch
         setTodayString(formatISO(new Date(), { representation: 'date' }));
     }, []);
 
     const appointmentsQuery = useMemoFirebase(() => {
-        if (!firestore || !userProfile || !todayString) return null;
+        if (!firestore || !userProfile?.organizationId || !todayString) return null;
         return query(
             collection(firestore, `organizations/${userProfile.organizationId}/appointments`),
             where('date', '==', todayString)
@@ -56,13 +55,13 @@ export default function DashboardPage() {
     const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
 
     const clientsCollection = useMemoFirebase(() => {
-        if(!firestore || !userProfile) return null;
+        if(!firestore || !userProfile?.organizationId) return null;
         return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
     }, [firestore, userProfile]);
     const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
     const servicesCollection = useMemoFirebase(() => {
-        if(!firestore || !userProfile) return null;
+        if(!firestore || !userProfile?.organizationId) return null;
         return collection(firestore, `organizations/${userProfile.organizationId}/services`);
     }, [firestore, userProfile]);
     const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
@@ -99,7 +98,7 @@ export default function DashboardPage() {
         return { upcomingAppointments: upcoming.slice(0, 3), dailyRevenue: revenue };
     }, [appointments, clients, services]);
 
-    const isLoading = !isClient || isLoadingAppointments || isLoadingClients || isLoadingServices || !todayString || isLoadingProfile;
+    const isLoading = isLoadingProfile || isLoadingAppointments || isLoadingClients || isLoadingServices || !todayString;
     
     if (isLoading) {
         return (
@@ -122,7 +121,7 @@ export default function DashboardPage() {
         <div className="p-4 md:p-6">
             <header className="mb-6">
                 <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-                <p className="text-muted-foreground">Resumo do seu dia, {format(new Date(), "dd 'de' MMMM")}.</p>
+                <p className="text-muted-foreground">Resumo do seu dia, {todayString ? format(new Date(todayString), "dd 'de' MMMM") : ''}.</p>
             </header>
 
             <div className="space-y-6">
@@ -209,3 +208,5 @@ export default function DashboardPage() {
         </div>
     )
 }
+
+    

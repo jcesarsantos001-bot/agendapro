@@ -53,21 +53,21 @@ export default function AgendamentoPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   const servicesCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/services`);
   }, [firestore, userProfile]);
 
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   const clientsCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/clients`);
   }, [firestore, userProfile]);
 
   const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollection);
 
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile?.organizationId) return null;
     return collection(firestore, `organizations/${userProfile.organizationId}/employees`);
   }, [firestore, userProfile]);
 
@@ -85,7 +85,7 @@ export default function AgendamentoPage() {
   }, [selectedService]);
 
   const handleSchedule = async () => {
-    if (!firestore || !user || !date || !selectedServiceId || !selectedClientId || !selectedTime || !userProfile) {
+    if (!firestore || !user || !date || !selectedServiceId || !selectedClientId || !selectedTime || !userProfile?.organizationId) {
       toast({
         variant: "destructive",
         title: "Campos Incompletos",
@@ -101,7 +101,7 @@ export default function AgendamentoPage() {
             time: selectedTime,
             serviceId: selectedServiceId,
             clientId: selectedClientId,
-            employeeId: selectedEmployeeId,
+            employeeId: selectedEmployeeId || null,
             description,
             paymentStatus: "Pendente",
             paymentMethod: "Nenhum",
@@ -124,7 +124,9 @@ export default function AgendamentoPage() {
     }
   };
   
-  if (!isClient || isLoadingServices || isLoadingClients || isLoadingEmployees || isLoadingProfile) {
+  const isLoading = isLoadingProfile || isLoadingServices || isLoadingClients || isLoadingEmployees;
+  
+  if (isLoading) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6">
@@ -289,3 +291,5 @@ export default function AgendamentoPage() {
     </div>
   );
 }
+
+    
