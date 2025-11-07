@@ -103,49 +103,11 @@ export default function FinanceiroPage() {
   }, [timeInterval, currentDate, appointments, services, selectedEmployeeId]);
 
   const barChartConfig = {
-    pix: { label: "Pix", color: "hsl(var(--chart-pix))" },
-    dinheiro: { label: "Dinheiro", color: "hsl(var(--chart-dinheiro))" },
-    cartao: { label: "Cartão", color: "hsl(var(--chart-cartao))" },
+    received: { label: "Recebido", color: "hsl(var(--chart-pix))" },
     pending: { label: "Pendente", color: "hsl(var(--chart-pending))" },
   };
   
   const chartData = useMemo(() => {
-    if (!appointments || !services || !currentDate) return [];
-
-    const filteredAppointments = appointments.filter(appt => {
-        const inInterval = isWithinInterval(parseISO(appt.date), timeInterval);
-        const employeeMatches = selectedEmployeeId === 'all' || appt.employeeId === selectedEmployeeId;
-        return inInterval && employeeMatches;
-    });
-
-    const data = {
-        pix: 0,
-        dinheiro: 0,
-        cartao: 0,
-        pending: 0,
-    };
-
-    filteredAppointments.forEach(appt => {
-        const service = services.find(s => s.id === appt.serviceId);
-        if (service) {
-            if (appt.paymentStatus === 'Pago') {
-                switch(appt.paymentMethod) {
-                    case 'Pix':
-                        data.pix += service.price;
-                        break;
-                    case 'Dinheiro':
-                        data.dinheiro += service.price;
-                        break;
-                    case 'Cartão':
-                        data.cartao += service.price;
-                        break;
-                }
-            } else {
-                data.pending += service.price;
-            }
-        }
-    });
-
     let dataKey;
     switch (revenuePeriod) {
         case 'day': dataKey = 'Hoje'; break;
@@ -153,9 +115,13 @@ export default function FinanceiroPage() {
         case 'month': dataKey = 'Este Mês'; break;
     }
 
-    return [{ name: dataKey, ...data }];
+    return [{ 
+      name: dataKey, 
+      received: financialData.revenue, 
+      pending: financialData.pending 
+    }];
 
-  }, [revenuePeriod, timeInterval, currentDate, appointments, services, selectedEmployeeId]);
+  }, [revenuePeriod, financialData]);
 
 
   const getRevenueTitle = () => {
@@ -187,12 +153,12 @@ export default function FinanceiroPage() {
   const getChartTitle = () => {
      switch (revenuePeriod) {
       case 'day':
-        return 'Receita por Pagamento (Hoje)';
+        return 'Receita vs. Pendente (Hoje)';
       case 'week':
-        return 'Receita por Pagamento (Semana)';
+        return 'Receita vs. Pendente (Semana)';
       case 'month':
       default:
-        return 'Receita por Pagamento (Mês)';
+        return 'Receita vs. Pendente (Mês)';
     }
   }
   
@@ -348,10 +314,8 @@ export default function FinanceiroPage() {
                   />}
                 />
                 <Legend content={<ChartLegendContent />} />
-                <Bar dataKey="pix" stackId="a" fill="var(--color-pix)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="dinheiro" stackId="a" fill="var(--color-dinheiro)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="cartao" stackId="a" fill="var(--color-cartao)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="pending" stackId="a" fill="var(--color-pending)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="received" fill="var(--color-received)" radius={4} />
+                <Bar dataKey="pending" fill="var(--color-pending)" radius={4} />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>
@@ -362,3 +326,4 @@ export default function FinanceiroPage() {
   );
 }
 
+    
