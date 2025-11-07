@@ -1,3 +1,4 @@
+
 /**
  * @fileoverview Firestore Security Rules for the application.
  *
@@ -51,6 +52,7 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if false;
 
+      // A user can create their own profile document.
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
@@ -132,4 +134,3 @@ service cloud.firestore {
     }
   }
 }
-    

@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -7,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Waves } from "lucide-react";
 import { LoginForm } from "./login-form";
+import Link from "next/link";
 
 export default function LoginPage() {
   return (
@@ -27,12 +29,20 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent>
             <LoginForm />
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              Esqueceu sua senha?{" "}
-              <a href="#" className="font-semibold text-primary hover:underline">
-                Recuperar
-              </a>
-            </p>
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+              <p className="mb-2">
+                Esqueceu sua senha?{" "}
+                <a href="#" className="font-semibold text-primary hover:underline">
+                  Recuperar
+                </a>
+              </p>
+              <p>
+                Não tem uma conta?{" "}
+                <Link href="/signup" className="font-semibold text-primary hover:underline">
+                  Cadastre-se
+                </Link>
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
