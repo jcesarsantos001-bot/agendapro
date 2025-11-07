@@ -73,8 +73,25 @@ export default function FinanceiroPage() {
     setClientData(generateRandomData());
   }, []);
 
+  const timeInterval = useMemo(() => {
+    const now = new Date();
+    switch (revenuePeriod) {
+      case "day":
+        return { start: startOfDay(now), end: endOfDay(now) };
+      case "week":
+        return { start: startOfWeek(now), end: endOfWeek(now) };
+      case "month":
+      default:
+        return { start: startOfMonth(now), end: endOfMonth(now) };
+    }
+  }, [revenuePeriod]);
+
   const paymentMethodData = useMemo(() => {
-    const totals = mockAppointments.reduce((acc, appt) => {
+    const filteredAppointments = mockAppointments.filter(appt => 
+      isWithinInterval(parseISO(appt.date), timeInterval)
+    );
+
+    const totals = filteredAppointments.reduce((acc, appt) => {
       const servicePrice = 75; // Assuming a fixed price for now as it's not in the data
       if (appt.paymentStatus === 'Pago') {
         if (appt.paymentMethod === 'Pix') {
@@ -93,31 +110,15 @@ export default function FinanceiroPage() {
       { method: 'Papel', value: totals.dinheiro, fill: 'var(--color-dinheiro)' },
       { method: 'Cartão', value: totals.cartao, fill: 'var(--color-cartao)' },
     ].filter(item => item.value > 0);
-  }, []);
+  }, [timeInterval]);
 
   useEffect(() => {
-    const now = new Date();
-    let interval: Interval;
-
-    switch (revenuePeriod) {
-      case "day":
-        interval = { start: startOfDay(now), end: endOfDay(now) };
-        break;
-      case "week":
-        interval = { start: startOfWeek(now), end: endOfWeek(now) };
-        break;
-      case "month":
-      default:
-        interval = { start: startOfMonth(now), end: endOfMonth(now) };
-        break;
-    }
-
     const revenue = mockTransactions
-      .filter(t => t.status === 'received' && isWithinInterval(parseISO(t.date), interval))
+      .filter(t => t.status === 'received' && isWithinInterval(parseISO(t.date), timeInterval))
       .reduce((sum, t) => sum + t.amount, 0);
 
     setTotalRevenue(revenue);
-  }, [revenuePeriod]);
+  }, [timeInterval]);
 
   const barChartConfig = {
     received: {
@@ -133,7 +134,7 @@ export default function FinanceiroPage() {
   const pieChartConfig = {
     pix: { label: 'Pix', color: 'hsl(var(--chart-pix))' },
     papel: { label: 'Papel', color: 'hsl(var(--chart-dinheiro))' },
-    cartão: { label: 'Cartão', color: 'hsl(var(--chart-cartao))' },
+    cartao: { label: 'Cartão', color: 'hsl(var(--chart-cartao))' },
   };
 
   const chartData = useMemo(() => {
