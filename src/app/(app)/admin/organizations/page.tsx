@@ -19,38 +19,42 @@ export default function AdminOrganizationsPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    if (isUserLoading) {
+      return; // Aguarde o carregamento do usuário
+    }
+    if (!user) {
       router.replace('/login');
       return;
     }
 
-    if (user) {
-      user.getIdTokenResult(true).then((idTokenResult) => { // Force refresh token
-        const claims = idTokenResult.claims;
-        const userIsAdmin = !!claims.admin;
-        setIsAdmin(userIsAdmin);
-        if (!userIsAdmin) {
-          toast({
-            title: "Acesso Negado",
-            description: "Você não tem permissão para ver esta página.",
-            variant: "destructive"
-          });
-          router.replace('/dashboard');
-        }
-      });
-    }
+    user.getIdTokenResult(true).then((idTokenResult) => { // Forçar atualização do token
+      const claims = idTokenResult.claims;
+      const userIsAdmin = !!claims.admin;
+      setIsAdmin(userIsAdmin);
+      if (!userIsAdmin) {
+        toast({
+          title: "Acesso Negado",
+          description: "Você não tem permissão para ver esta página.",
+          variant: "destructive"
+        });
+        router.replace('/dashboard');
+      }
+      setAuthChecked(true); // Confirma que a verificação foi feita
+    });
   }, [user, isUserLoading, router, toast]);
 
   const organizationsCollection = useMemoFirebase(() => {
-    if (!firestore || !isAdmin) return null; // Only fetch if user is admin
+    // Só cria a consulta se a verificação de admin foi feita e o usuário é admin
+    if (!firestore || !authChecked || !isAdmin) return null;
     return collection(firestore, 'organizations');
-  }, [firestore, isAdmin]);
+  }, [firestore, authChecked, isAdmin]);
 
   const { data: organizations, isLoading: isLoadingOrganizations } = useCollection<Organization>(organizationsCollection);
 
-  const isLoading = isUserLoading || !isAdmin || isLoadingOrganizations;
+  const isLoading = isUserLoading || !authChecked || isLoadingOrganizations;
 
   return (
     <div className="p-4 md:p-6">
