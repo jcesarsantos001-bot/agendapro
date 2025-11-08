@@ -1,17 +1,17 @@
 
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Building, Users, Mail, User, Package, Calendar, Edit, Save } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useDoc, useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { useDoc, useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, updateDoc } from 'firebase/firestore';
 import type { Organization, UserProfile, Plan } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
@@ -76,12 +76,40 @@ const getDurationSuffix = (duration: Plan['duration'] | undefined) => {
 
 export default function OrganizationDetailsPage() {
   const params = useParams();
+  const router = useRouter();
   const { orgId } = params;
   const { firestore } = useFirebase();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
+  
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState<string | undefined>();
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (isUserLoading) return;
+    if (!user) {
+      router.replace('/login');
+      return;
+    }
+
+    user.getIdTokenResult(true).then((idTokenResult) => {
+      const claims = idTokenResult.claims;
+      const userIsAdmin = !!claims.admin;
+      setIsAdmin(userIsAdmin);
+      if (!userIsAdmin) {
+        toast({
+          title: "Acesso Negado",
+          description: "Você não tem permissão para ver esta página.",
+          variant: "destructive"
+        });
+        router.replace('/dashboard');
+      }
+      setAuthChecked(true);
+    });
+  }, [user, isUserLoading, router, toast]);
 
   const orgIdString = Array.isArray(orgId) ? orgId[0] : orgId;
 
@@ -92,11 +120,11 @@ export default function OrganizationDetailsPage() {
   }, [firestore, orgIdString]);
   const { data: organization, isLoading: isLoadingOrg, error: orgError } = useDoc<Organization>(orgDocRef);
   
-  // Fetch all users
+  // Fetch all users only if admin check has passed
   const usersCollectionRef = useMemoFirebase(() => {
-      if(!firestore) return null;
+      if(!firestore || !authChecked || !isAdmin) return null;
       return collection(firestore, 'users');
-  }, [firestore]);
+  }, [firestore, authChecked, isAdmin]);
   const { data: allUsers, isLoading: isLoadingUsers } = useCollection<UserProfile>(usersCollectionRef);
 
   // Fetch all plans
@@ -145,7 +173,7 @@ export default function OrganizationDetailsPage() {
       }
   }
 
-  const isLoading = isLoadingOrg || isLoadingUsers || isLoadingPlans;
+  const isLoading = isUserLoading || !authChecked || isLoadingOrg || isLoadingUsers || isLoadingPlans;
   
   if (isLoading) {
       return (
@@ -323,5 +351,3 @@ export default function OrganizationDetailsPage() {
     </>
   );
 }
-
-    
