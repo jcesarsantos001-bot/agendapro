@@ -37,18 +37,21 @@ import { generateTimeSlots } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 
-// Initialize Firebase on the client side, but only once per module load.
-let firestore: Firestore;
-try {
-  firestore = initializeFirebase().firestore;
-} catch (e) {
-  console.error("Firebase initialization failed on public booking page:", e);
-}
-
 export default function PublicAgendamentoPage() {
   const params = useParams();
   const organizationId = Array.isArray(params.organizationId) ? params.organizationId[0] : params.organizationId;
   
+  // Use useMemo to initialize Firebase only once
+  const { firestore } = useMemo(() => {
+    try {
+      return initializeFirebase();
+    } catch (e) {
+      console.error("Firebase initialization failed on public booking page:", e);
+      // Return a dummy object to prevent further errors, though functionality will be broken.
+      return { firestore: null as unknown as Firestore };
+    }
+  }, []);
+
   // Client Info State
   const [clientName, setClientName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
@@ -74,23 +77,23 @@ export default function PublicAgendamentoPage() {
 
   // Fetch Organization Details
   const orgDocRef = useMemoFirebase(() => {
-    if (!organizationId) return null;
+    if (!firestore || !organizationId) return null;
     return doc(firestore, `organizations/${organizationId}`);
-  }, [organizationId]);
+  }, [firestore, organizationId]);
   const { data: organization, isLoading: isLoadingOrg } = useDoc<Organization>(orgDocRef);
 
   // Fetch Services
   const servicesCollection = useMemoFirebase(() => {
-    if (!organizationId) return null;
+    if (!firestore || !organizationId) return null;
     return collection(firestore, `organizations/${organizationId}/services`);
-  }, [organizationId]);
+  }, [firestore, organizationId]);
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   // Fetch Employees
   const employeesCollection = useMemoFirebase(() => {
-    if (!organizationId) return null;
+    if (!firestore || !organizationId) return null;
     return collection(firestore, `organizations/${organizationId}/employees`);
-  }, [organizationId]);
+  }, [firestore, organizationId]);
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
 
   const selectedService = useMemo(() => {
@@ -178,7 +181,7 @@ export default function PublicAgendamentoPage() {
     }
   };
   
-  const isLoading = isLoadingOrg || isLoadingServices || isLoadingEmployees;
+  const isLoading = isLoadingOrg || isLoadingServices || isLoadingEmployees || !firestore;
   
   if (isLoading || !date) {
     return (
@@ -198,7 +201,7 @@ export default function PublicAgendamentoPage() {
     )
   }
 
-  if (!organization) {
+  if (!organization && !isLoading) {
     return (
        <div className="min-h-screen bg-muted/30 flex flex-col items-center justify-center p-4 text-center">
             <h1 className="text-2xl font-bold">Organização não encontrada</h1>
@@ -215,7 +218,7 @@ export default function PublicAgendamentoPage() {
         <header className="mb-6 text-center">
           <p className="text-muted-foreground">Agendamento em</p>
           <h1 className="text-3xl font-bold tracking-tight text-primary flex items-center justify-center gap-2">
-            <Building /> {organization.name}
+            <Building /> {organization?.name}
           </h1>
         </header>
 
@@ -358,4 +361,3 @@ export default function PublicAgendamentoPage() {
     </div>
   );
 }
-
