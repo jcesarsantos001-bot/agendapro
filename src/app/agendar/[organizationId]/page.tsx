@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useCollection, useDoc, useMemoFirebase, initializeFirebase } from '@/firebase';
+import { useDoc, useMemoFirebase, initializeFirebase } from '@/firebase';
 import { collection, addDoc, doc, where, query, getDocs, Firestore } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Service, Employee, Organization } from '@/lib/types';
@@ -53,6 +53,11 @@ function PublicBookingForm({ firestore, organizationId }: { firestore: Firestore
   const [description, setDescription] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+
+  // Data state
+  const [services, setServices] = useState<Service[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   
   const { toast } = useToast();
 
@@ -67,18 +72,42 @@ function PublicBookingForm({ firestore, organizationId }: { firestore: Firestore
     return doc(firestore, `organizations/${organizationId}`);
   }, [organizationId]);
   const { data: organization, isLoading: isLoadingOrg } = useDoc<Organization>(orgDocRef);
+  
+  // Fetch services and employees directly
+  useEffect(() => {
+    async function fetchData() {
+        if (!firestore || !organizationId) return;
 
-  // Fetch Services
-  const servicesCollection = useMemoFirebase(() => {
-    return collection(firestore, `organizations/${organizationId}/services`);
-  }, [organizationId]);
-  const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
+        setIsLoadingData(true);
+        try {
+            const servicesRef = collection(firestore, `organizations/${organizationId}/services`);
+            const employeesRef = collection(firestore, `organizations/${organizationId}/employees`);
 
-  // Fetch Employees
-  const employeesCollection = useMemoFirebase(() => {
-    return collection(firestore, `organizations/${organizationId}/employees`);
-  }, [organizationId]);
-  const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
+            const [servicesSnapshot, employeesSnapshot] = await Promise.all([
+                getDocs(servicesRef),
+                getDocs(employeesRef)
+            ]);
+
+            const servicesData = servicesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Service));
+            const employeesData = employeesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Employee));
+
+            setServices(servicesData);
+            setEmployees(employeesData);
+
+        } catch (error) {
+            console.error("Failed to fetch public booking data:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Erro ao carregar dados',
+                description: 'Não foi possível carregar os serviços e funcionários disponíveis.'
+            });
+        } finally {
+            setIsLoadingData(false);
+        }
+    }
+    fetchData();
+  }, [firestore, organizationId, toast]);
+
 
   const selectedService = useMemo(() => {
     if (!selectedServiceId || !services) return undefined;
@@ -161,7 +190,7 @@ function PublicBookingForm({ firestore, organizationId }: { firestore: Firestore
     }
   };
 
-  const isLoading = isLoadingOrg || isLoadingServices || isLoadingEmployees;
+  const isLoading = isLoadingOrg || isLoadingData;
 
   if (isLoading) {
     return (
