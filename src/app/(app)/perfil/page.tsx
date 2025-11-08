@@ -84,7 +84,7 @@ export default function PerfilPage() {
   }
 
   const themes = [
-    { name: "purple", label: "Púrpura", color: "bg-purple-500" },
+    { name: "purple", label: "Rosa", color: "bg-pink-500" },
     { name: "blue", label: "Azul", color: "bg-blue-500" },
     { name: "green", label: "Verde", color: "bg-green-500" },
     { name: "black", label: "Preto", color: "bg-gray-800" },
