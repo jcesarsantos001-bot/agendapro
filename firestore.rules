@@ -28,7 +28,7 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin(); // Only admins can list all users
+      allow list: if isAuth(); // Temporarily allow any authenticated user to list for admin UI
       allow update, delete: if isOwner(userId) || isAdmin();
       // Any authenticated user can create their own profile during signup.
       allow create: if isOwner(userId);
