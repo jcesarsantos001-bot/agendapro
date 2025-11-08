@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Waves } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import { LoginForm } from "./login-form";
 import Link from "next/link";
 
@@ -16,7 +16,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="flex justify-center items-center gap-2 mb-8">
             <div className="p-3 bg-primary rounded-xl">
-                <Waves className="text-primary-foreground h-8 w-8" />
+                <ClipboardCheck className="text-primary-foreground h-8 w-8" />
             </div>
             <h1 className="text-4xl font-bold text-primary tracking-tighter">AgendaPro</h1>
         </div>

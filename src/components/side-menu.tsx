@@ -10,8 +10,7 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Menu, User, Briefcase, LogOut, ChevronRight, Wallet, Shield } from 'lucide-react';
-import { Waves } from 'lucide-react';
+import { Menu, User, Briefcase, LogOut, ChevronRight, Wallet, Shield, ClipboardCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useAuth } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -56,7 +55,7 @@ export function SideMenu() {
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/80 p-4 backdrop-blur-lg">
         <div className="flex items-center gap-2">
           <div className="rounded-lg bg-primary p-2">
-            <Waves className="h-6 w-6 text-primary-foreground" />
+            <ClipboardCheck className="h-6 w-6 text-primary-foreground" />
           </div>
           <h1 className="text-xl font-bold text-primary">AgendaPro</h1>
         </div>
