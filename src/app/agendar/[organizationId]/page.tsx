@@ -29,16 +29,21 @@ import {
 } from 'lucide-react';
 import { format, formatISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useCollection, useFirebase, useDoc, useMemoFirebase, initializeFirebase } from '@/firebase';
-import { collection, addDoc, doc, where, query, getDocs } from 'firebase/firestore';
+import { useCollection, useDoc, useMemoFirebase, initializeFirebase } from '@/firebase';
+import { collection, addDoc, doc, where, query, getDocs, Firestore } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Service, Employee, Organization } from '@/lib/types';
 import { generateTimeSlots } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 
-// Initialize Firebase on the client
-const { firestore } = initializeFirebase();
+// Initialize Firebase on the client side, but only once per module load.
+let firestore: Firestore;
+try {
+  firestore = initializeFirebase().firestore;
+} catch (e) {
+  console.error("Firebase initialization failed on public booking page:", e);
+}
 
 export default function PublicAgendamentoPage() {
   const params = useParams();
@@ -353,3 +358,5 @@ export default function PublicAgendamentoPage() {
     </div>
   );
 }
+
+    
