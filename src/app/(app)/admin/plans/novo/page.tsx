@@ -29,7 +29,7 @@ export default function NovoPlanoPage() {
   const handleSave = async () => {
     if (!firestore || isSaving) return;
 
-    if (!name.trim() || !price || !appointmentLimit || !clientLimit || !duration) {
+    if (!name.trim() || price.trim() === '' || !appointmentLimit || !clientLimit || !duration) {
         toast({
             variant: "destructive",
             title: 'Campos obrigatórios',
@@ -68,7 +68,7 @@ export default function NovoPlanoPage() {
     }
   };
 
-  const isFormValid = name && price && appointmentLimit && clientLimit && duration;
+  const isFormValid = name.trim() !== '' && price.trim() !== '' && appointmentLimit.trim() !== '' && clientLimit.trim() !== '' && duration;
 
   return (
     <div className="p-4 md:p-6">
@@ -109,7 +109,7 @@ export default function NovoPlanoPage() {
               <Input
                 id="price"
                 type="number"
-                placeholder="Ex: 29.90"
+                placeholder="Ex: 29.90 ou 0"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
               />
@@ -168,5 +168,3 @@ export default function NovoPlanoPage() {
     </div>
   );
 }
-
-    
