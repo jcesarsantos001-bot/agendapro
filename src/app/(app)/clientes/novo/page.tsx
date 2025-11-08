@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,7 @@ export default function NovoClientePage() {
 
   // Fetch organization to get planId
   const orgDocRef = useMemoFirebase(() => {
+    // Aguarda até que o organizationId esteja disponível
     if (!firestore || !organizationId) return null;
     return doc(firestore, 'organizations', organizationId);
   }, [firestore, organizationId]);
@@ -43,7 +44,7 @@ export default function NovoClientePage() {
 
   // Fetch plan to get clientLimit
   const planDocRef = useMemoFirebase(() => {
-      // Aguarda até que o planId esteja disponível antes de criar a referência
+      // Aguarda até que o planId esteja disponível
       if(!firestore || !planId) return null;
       return doc(firestore, 'plans', planId);
   }, [firestore, planId]);
@@ -51,6 +52,7 @@ export default function NovoClientePage() {
 
   // Fetch current clients to check the count
   const clientsCollectionRef = useMemoFirebase(() => {
+      // Aguarda até que o organizationId esteja disponível
       if(!firestore || !organizationId) return null;
       return collection(firestore, `organizations/${organizationId}/clients`);
   }, [firestore, organizationId]);
@@ -60,12 +62,12 @@ export default function NovoClientePage() {
   const handleSave = async () => {
     if (!firestore || !user || isSaving || !userProfile || !clients) return;
     
-    // Mostra um erro se o plano não foi carregado
+    // Mostra um erro se o plano não foi carregado ou não existe
     if (!plan) {
          toast({
             variant: "destructive",
             title: 'Não foi possível verificar seu plano',
-            description: 'Aguarde um momento e tente novamente.',
+            description: 'Seu plano não foi encontrado ou não pôde ser carregado. Tente novamente.',
         });
         return;
     }
