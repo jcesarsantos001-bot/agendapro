@@ -40,8 +40,8 @@ export default function PerfilPage() {
   useEffect(() => {
     const savedTheme = localStorage.getItem('app-theme') || 'purple';
     setActiveTheme(savedTheme);
-    // No need to set it here on mount, the script in layout does it.
-    // document.documentElement.className = 'theme-' + savedTheme;
+    // document.documentElement.className is set in a script in the root layout
+    // to avoid a flash of the default theme.
 
     if (userProfile?.monthlyGoal !== undefined) {
       setMonthlyGoal(userProfile.monthlyGoal.toString());
@@ -84,7 +84,7 @@ export default function PerfilPage() {
   }
 
   const themes = [
-    { name: "purple", label: "Rosa", color: "bg-pink-500" },
+    { name: "purple", label: "Roxo", color: "bg-purple-600" },
     { name: "blue", label: "Azul", color: "bg-blue-500" },
     { name: "green", label: "Verde", color: "bg-green-500" },
     { name: "black", label: "Preto", color: "bg-gray-800" },
