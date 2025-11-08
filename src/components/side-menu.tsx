@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Menu, User, Briefcase, LogOut, ChevronRight, Wallet, Shield, ClipboardCheck, Package } from 'lucide-react';
+import { Menu, User, Briefcase, LogOut, ChevronRight, Wallet, Shield, ClipboardCheck, Package, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useAuth } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -52,6 +52,7 @@ export function SideMenu() {
     { icon: Briefcase, text: 'Gerenciar Equipe', href: '/funcionarios' },
     { icon: Wallet, text: 'Cadastro de Serviços', href: '/servicos' },
     { icon: Wallet, text: 'Controle de Pagamentos', href: '/controle' },
+    { icon: Share2, text: 'Link de Agendamento', href: '/compartilhar' },
   ];
 
   const adminMenuItems = [

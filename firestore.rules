@@ -35,21 +35,37 @@ service cloud.firestore {
     }
     
     match /organizations/{orgId} {
-      // Org members can read their own org document. The owner can update it. Admins can do anything.
-      allow get: if isOrgMember(orgId) || isAdmin();
+      // Public users can read basic org details for the booking page. Members/Admins have more access.
+      allow get: if true;
       allow create: if isAuth(); // Any authenticated user can create an org
       allow update: if isOrgOwner(orgId) || isAdmin();
       allow delete: if isOrgOwner(orgId) || isAdmin();
       allow list: if isAdmin();
     }
 
-    match /organizations/{orgId}/{document=**} {
-      // Org members can read and write to any subcollection within their own org. Admins can do anything.
-      allow read, write: if isOrgMember(orgId) || isAdmin();
+    // Public users can read services and employees for booking.
+    match /organizations/{orgId}/services/{serviceId} {
+      allow get, list: if true;
+      allow create, update, delete: if isOrgMember(orgId) || isAdmin();
+    }
+
+    match /organizations/{orgId}/employees/{employeeId} {
+        allow get, list: if true;
+        allow create, update, delete: if isOrgMember(orgId) || isAdmin();
+    }
+
+    // Anyone can create an appointment (public booking) and clients.
+    // Org members have full control over their own data.
+    match /organizations/{orgId}/appointments/{appointmentId} {
+        allow create: if true;
+        allow read, update, delete, list: if isOrgMember(orgId) || isAdmin();
+    }
+     match /organizations/{orgId}/clients/{clientId} {
+        allow create: if true;
+        allow read, update, delete, list: if isOrgMember(orgId) || isAdmin();
     }
 
     match /plans/{planId} {
-      // Authenticated users (including anonymous) can view plans. Only admins can manage them.
       allow get, list: if isAuth();
       allow create, update, delete: if isAdmin();
     }
