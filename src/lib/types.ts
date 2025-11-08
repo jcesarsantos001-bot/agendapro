@@ -12,6 +12,7 @@ export type Plan = {
   price: number;
   appointmentLimit: number;
   clientLimit: number;
+  duration: 'Mensal';
 };
 
 export type Appointment = {

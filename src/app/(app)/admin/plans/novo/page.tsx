@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Package, DollarSign, Calendar, Users, Loader2 } from 'lucide-react';
+import { ArrowLeft, Package, DollarSign, Calendar, Users, Loader2, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useFirebase } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function NovoPlanoPage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function NovoPlanoPage() {
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [duration, setDuration] = useState<'Mensal'>('Mensal');
   const [appointmentLimit, setAppointmentLimit] = useState('');
   const [clientLimit, setClientLimit] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -26,7 +28,7 @@ export default function NovoPlanoPage() {
   const handleSave = async () => {
     if (!firestore || isSaving) return;
 
-    if (!name.trim() || !price || !appointmentLimit || !clientLimit) {
+    if (!name.trim() || !price || !appointmentLimit || !clientLimit || !duration) {
         toast({
             variant: "destructive",
             title: 'Campos obrigatórios',
@@ -41,6 +43,7 @@ export default function NovoPlanoPage() {
         await addDoc(plansCollection, {
             name,
             price: Number(price),
+            duration,
             appointmentLimit: Number(appointmentLimit),
             clientLimit: Number(clientLimit),
             createdAt: serverTimestamp()
@@ -64,7 +67,7 @@ export default function NovoPlanoPage() {
     }
   };
 
-  const isFormValid = name && price && appointmentLimit && clientLimit;
+  const isFormValid = name && price && appointmentLimit && clientLimit && duration;
 
   return (
     <div className="p-4 md:p-6">
@@ -96,18 +99,34 @@ export default function NovoPlanoPage() {
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="price" className="flex items-center gap-2 text-muted-foreground">
-            <DollarSign size={16} />
-            Preço Mensal (R$)
-          </Label>
-          <Input
-            id="price"
-            type="number"
-            placeholder="Ex: 29.90"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-          />
+        <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="price" className="flex items-center gap-2 text-muted-foreground">
+                <DollarSign size={16} />
+                Preço (R$)
+              </Label>
+              <Input
+                id="price"
+                type="number"
+                placeholder="Ex: 29.90"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+              />
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="duration" className="flex items-center gap-2 text-muted-foreground">
+                    <Clock size={16} />
+                    Duração
+                </Label>
+                <Select value={duration} onValueChange={(value: 'Mensal') => setDuration(value)}>
+                    <SelectTrigger id="duration">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Mensal">Mensal</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
         </div>
         
         <div className="space-y-2">

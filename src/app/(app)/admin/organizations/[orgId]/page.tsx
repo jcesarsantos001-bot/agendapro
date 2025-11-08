@@ -64,6 +64,10 @@ function DetailsSkeleton() {
 
 const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
+const getDurationSuffix = (duration: 'Mensal' | undefined) => {
+    if (duration === 'Mensal') return '/mês';
+    return '';
+}
 
 export default function OrganizationDetailsPage() {
   const params = useParams();
@@ -210,7 +214,7 @@ export default function OrganizationDetailsPage() {
                     </div>
                     {currentPlan ? (
                         <CardDescription className="flex items-center gap-2 pt-2">
-                            <span className="text-base font-bold text-primary">{currentPlan.name} - {formatCurrency(currentPlan.price)}/mês</span>
+                            <span className="text-base font-bold text-primary">{currentPlan.name} - {formatCurrency(currentPlan.price)}{getDurationSuffix(currentPlan.duration)}</span>
                         </CardDescription>
                     ) : (
                          <CardDescription>Nenhum plano associado.</CardDescription>
@@ -293,7 +297,7 @@ export default function OrganizationDetailsPage() {
                            <RadioGroupItem value={plan.id} id={plan.id} />
                             <span className="font-bold text-base">{plan.name}</span>
                         </div>
-                        <span className="font-semibold text-primary">{formatCurrency(plan.price)}/mês</span>
+                        <span className="font-semibold text-primary">{formatCurrency(plan.price)}{getDurationSuffix(plan.duration)}</span>
                     </div>
                     <div className="pl-8 pt-2 text-xs text-muted-foreground grid grid-cols-2 gap-x-4">
                          <p>Até {plan.appointmentLimit} agendamentos/mês</p>

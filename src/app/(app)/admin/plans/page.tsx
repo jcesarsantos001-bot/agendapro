@@ -93,6 +93,11 @@ export default function AdminPlansPage() {
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
+  const getDurationSuffix = (duration: 'Mensal' | undefined) => {
+    if (duration === 'Mensal') return '/mês';
+    return '';
+  }
+
   return (
     <>
       <div className="p-4 md:p-6">
@@ -148,7 +153,7 @@ export default function AdminPlansPage() {
                     </div>
                      <CardDescription className="flex items-center gap-2 pt-2">
                         <DollarSign size={16} />
-                        <span className="text-base font-bold text-primary">{formatCurrency(plan.price)}/mês</span>
+                        <span className="text-base font-bold text-primary">{formatCurrency(plan.price)}{getDurationSuffix(plan.duration)}</span>
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="grid grid-cols-2 gap-4 text-sm">
