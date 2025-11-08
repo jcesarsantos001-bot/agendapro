@@ -77,15 +77,17 @@ function buildAuthObject(currentUser: User | null): FirebaseAuthObject | null {
 function buildRequestObject(context: SecurityRuleContext): SecurityRuleRequest {
   let authObject: FirebaseAuthObject | null = null;
   try {
-    // Safely attempt to get the current user.
+    // Safely attempt to get the current user. This might fail if the Firebase app
+    // or auth service isn't fully initialized yet, especially during page load.
     const firebaseAuth = getAuth();
-    const currentUser = firebaseAuth.currentUser;
-    if (currentUser) {
-      authObject = buildAuthObject(currentUser);
+    if (firebaseAuth && firebaseAuth.currentUser) {
+      authObject = buildAuthObject(firebaseAuth.currentUser);
     }
-  } catch {
-    // This will catch errors if the Firebase app is not yet initialized.
-    // In this case, we'll proceed without auth information.
+  } catch (e) {
+    // This will catch errors if getAuth() is called before initializeApp.
+    // In this case, we'll proceed without auth information, which is the correct
+    // representation of the request's state (auth is null).
+    console.warn("Could not retrieve auth object while constructing a permission error. This is often normal during initial load.");
   }
 
   return {

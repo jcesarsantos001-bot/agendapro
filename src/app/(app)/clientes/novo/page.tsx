@@ -24,6 +24,7 @@ export default function NovoClientePage() {
   const [email, setEmail] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  // 1. Get user profile
   const userProfileDoc = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, `users/${user.uid}`);
@@ -32,9 +33,8 @@ export default function NovoClientePage() {
   
   const organizationId = userProfile?.organizationId;
 
-  // Fetch organization to get planId
+  // 2. Fetch organization only when organizationId is available
   const orgDocRef = useMemoFirebase(() => {
-    // Aguarda até que o organizationId esteja disponível
     if (!firestore || !organizationId) return null;
     return doc(firestore, 'organizations', organizationId);
   }, [firestore, organizationId]);
@@ -42,17 +42,15 @@ export default function NovoClientePage() {
   
   const planId = organization?.planId;
 
-  // Fetch plan to get clientLimit
+  // 3. Fetch plan only when planId is available
   const planDocRef = useMemoFirebase(() => {
-      // Aguarda até que o planId esteja disponível
       if(!firestore || !planId) return null;
       return doc(firestore, 'plans', planId);
   }, [firestore, planId]);
   const { data: plan, isLoading: isLoadingPlan } = useDoc<Plan>(planDocRef);
 
-  // Fetch current clients to check the count
+  // 4. Fetch current clients only when organizationId is available
   const clientsCollectionRef = useMemoFirebase(() => {
-      // Aguarda até que o organizationId esteja disponível
       if(!firestore || !organizationId) return null;
       return collection(firestore, `organizations/${organizationId}/clients`);
   }, [firestore, organizationId]);
@@ -60,18 +58,15 @@ export default function NovoClientePage() {
 
 
   const handleSave = async () => {
-    if (!firestore || !user || isSaving || !userProfile || !clients) return;
-    
-    // Mostra um erro se o plano não foi carregado ou não existe
-    if (!plan) {
-         toast({
+    // Wait until all data is loaded before allowing save
+    if (!firestore || !user || isSaving || !userProfile || !clients || !plan) {
+        toast({
             variant: "destructive",
-            title: 'Não foi possível verificar seu plano',
-            description: 'Seu plano não foi encontrado ou não pôde ser carregado. Tente novamente.',
+            title: 'Aguarde',
+            description: 'Aguardando o carregamento dos dados do plano. Tente novamente em um instante.',
         });
         return;
     }
-
 
     if (!name.trim()) {
         toast({
