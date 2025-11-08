@@ -49,7 +49,8 @@ export function SideMenu() {
 
   const menuItems = [
     { icon: User, text: 'Meu Perfil', href: '/perfil' },
-    { icon: Briefcase, text: 'Cadastro de Serviços', href: '/servicos' },
+    { icon: Briefcase, text: 'Gerenciar Equipe', href: '/funcionarios' },
+    { icon: Wallet, text: 'Cadastro de Serviços', href: '/servicos' },
     { icon: Wallet, text: 'Controle de Pagamentos', href: '/controle' },
   ];
 

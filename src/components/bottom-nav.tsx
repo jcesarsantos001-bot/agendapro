@@ -18,7 +18,7 @@ const navItems = [
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/financeiro", label: "Financeiro", icon: PieChart },
   { href: "/clientes", label: "Clientes", icon: Users },
-  { href: "/servicos", label: "Serviços", icon: Wallet },
+  { href: "/funcionarios", label: "Equipe", icon: Briefcase },
 ];
 
 export default function BottomNav() {
