@@ -45,6 +45,12 @@ export function LoginForm() {
     },
   });
 
+  useEffect(() => {
+    if (!isUserLoading && user) {
+        router.replace('/dashboard');
+    }
+  }, [user, isUserLoading, router]);
+
   async function onSubmit(data: z.infer<typeof FormSchema>) {
     if (!auth) return;
 
@@ -69,16 +75,11 @@ export function LoginForm() {
     }
   }
 
-  useEffect(() => {
-    if (!isUserLoading && user) {
-        router.replace('/dashboard');
-    }
-  }, [user, isUserLoading, router]);
-
+  // If we are checking the user state, or if the user is already logged in,
+  // don't render the form. The useEffect above will handle the redirect.
   if (isUserLoading || user) {
     return null;
   }
-
 
   return (
     <Form {...form}>
