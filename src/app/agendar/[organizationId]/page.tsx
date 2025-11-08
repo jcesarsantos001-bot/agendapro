@@ -74,21 +74,21 @@ export default function PublicAgendamentoPage() {
 
   // Fetch Organization Details
   const orgDocRef = useMemoFirebase(() => {
-    if (!firestore || !organizationId) return null;
+    if (!organizationId) return null;
     return doc(firestore, `organizations/${organizationId}`);
   }, [organizationId]);
   const { data: organization, isLoading: isLoadingOrg } = useDoc<Organization>(orgDocRef);
 
   // Fetch Services
   const servicesCollection = useMemoFirebase(() => {
-    if (!firestore || !organizationId) return null;
+    if (!organizationId) return null;
     return collection(firestore, `organizations/${organizationId}/services`);
   }, [organizationId]);
   const { data: services, isLoading: isLoadingServices } = useCollection<Service>(servicesCollection);
 
   // Fetch Employees
   const employeesCollection = useMemoFirebase(() => {
-    if (!firestore || !organizationId) return null;
+    if (!organizationId) return null;
     return collection(firestore, `organizations/${organizationId}/employees`);
   }, [organizationId]);
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesCollection);
@@ -359,4 +359,3 @@ export default function PublicAgendamentoPage() {
   );
 }
 
-    
