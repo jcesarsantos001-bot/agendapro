@@ -9,9 +9,10 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, User, Phone, Mail } from 'lucide-react';
 import Link from 'next/link';
-import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirebase, useUser, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, Client, Organization, Plan } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function NovoClientePage() {
   const router = useRouter();
@@ -27,13 +28,36 @@ export default function NovoClientePage() {
     if (!firestore || !user) return null;
     return doc(firestore, `users/${user.uid}`);
   }, [firestore, user]);
+  const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+  
+  const organizationId = userProfile?.organizationId;
 
-  const { data: userProfile } = useDoc<UserProfile>(userProfileDoc);
+  // Fetch organization to get planId
+  const orgDocRef = useMemoFirebase(() => {
+    if (!firestore || !organizationId) return null;
+    return doc(firestore, 'organizations', organizationId);
+  }, [firestore, organizationId]);
+  const { data: organization, isLoading: isLoadingOrg } = useDoc<Organization>(orgDocRef);
+  
+  const planId = organization?.planId;
+
+  // Fetch plan to get clientLimit
+  const planDocRef = useMemoFirebase(() => {
+      if(!firestore || !planId) return null;
+      return doc(firestore, 'plans', planId);
+  }, [firestore, planId]);
+  const { data: plan, isLoading: isLoadingPlan } = useDoc<Plan>(planDocRef);
+
+  // Fetch current clients to check the count
+  const clientsCollectionRef = useMemoFirebase(() => {
+      if(!firestore || !organizationId) return null;
+      return collection(firestore, `organizations/${organizationId}/clients`);
+  }, [firestore, organizationId]);
+  const { data: clients, isLoading: isLoadingClients } = useCollection<Client>(clientsCollectionRef);
+
 
   const handleSave = async () => {
-    if (!firestore || !user || isSaving || !userProfile) return;
-
-    setIsSaving(true);
+    if (!firestore || !user || isSaving || !userProfile || !clients || !plan) return;
 
     if (!name.trim()) {
         toast({
@@ -41,10 +65,21 @@ export default function NovoClientePage() {
             title: 'Nome é obrigatório',
             description: 'Por favor, insira o nome do cliente.',
         });
-        setIsSaving(false);
+        return;
+    }
+    
+    // Check client limit
+    if (clients.length >= plan.clientLimit) {
+        toast({
+            variant: "destructive",
+            title: 'Limite de Clientes Atingido',
+            description: `Seu plano "${plan.name}" permite até ${plan.clientLimit} clientes.`,
+        });
         return;
     }
 
+
+    setIsSaving(true);
     try {
         const clientsCollection = collection(firestore, `organizations/${userProfile.organizationId}/clients`);
         // Math.random() is now called only on the client during the click event
@@ -76,6 +111,35 @@ export default function NovoClientePage() {
   };
 
   const isFormValid = name && (phone || email);
+  
+  const isLoading = isLoadingProfile || isLoadingOrg || isLoadingPlan || isLoadingClients;
+
+  if (isLoading) {
+      return (
+          <div className="p-4 md:p-6 space-y-6">
+               <header className="mb-6 flex items-center gap-4">
+                  <Skeleton className="h-10 w-10" />
+                  <div>
+                    <Skeleton className="h-8 w-40" />
+                    <Skeleton className="h-5 w-56 mt-1" />
+                  </div>
+               </header>
+               <div className="space-y-4">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-10 w-full" />
+               </div>
+               <div className="space-y-4">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-10 w-full" />
+               </div>
+                <div className="space-y-4">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-10 w-full" />
+               </div>
+               <Skeleton className="h-14 w-full" />
+          </div>
+      )
+  }
 
   return (
     <div className="p-4 md:p-6">
