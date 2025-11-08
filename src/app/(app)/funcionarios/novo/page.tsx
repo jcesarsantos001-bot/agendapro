@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -58,7 +59,6 @@ export default function NovoFuncionarioPage() {
 
     try {
         const employeesCollection = collection(firestore, `organizations/${userProfile.organizationId}/employees`);
-        // Math.random() is now called only on the client during the click event
         await addDoc(employeesCollection, {
             name,
             role,

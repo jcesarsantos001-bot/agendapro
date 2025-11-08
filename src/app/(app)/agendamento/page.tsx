@@ -32,7 +32,6 @@ export default function AgendamentoPage() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | undefined>();
   const [selectedTime, setSelectedTime] = useState<string | undefined>();
   const [description, setDescription] = useState('');
-  const [isClient, setIsClient] = useState(false);
   
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
@@ -42,7 +41,6 @@ export default function AgendamentoPage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0); 
     setDate(today);
-    setIsClient(true);
   }, []);
 
   const userProfileDoc = useMemoFirebase(() => {
@@ -126,7 +124,7 @@ export default function AgendamentoPage() {
   
   const isLoading = isLoadingProfile || isLoadingServices || isLoadingClients || isLoadingEmployees;
   
-  if (isLoading) {
+  if (isLoading || !date) {
     return (
       <div className="p-4 md:p-6 space-y-6">
         <header className="mb-6">
@@ -291,5 +289,3 @@ export default function AgendamentoPage() {
     </div>
   );
 }
-
-    

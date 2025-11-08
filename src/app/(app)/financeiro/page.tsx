@@ -41,14 +41,12 @@ export default function FinanceiroPage() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("all");
   const [currentDate, setCurrentDate] = useState<Date | undefined>(undefined);
   const [isPendingSheetOpen, setIsPendingSheetOpen] = useState(false);
-  const [isClient, setIsClient] = useState(false);
 
 
   const { firestore, user } = useFirebase();
 
   useEffect(() => {
     setCurrentDate(new Date());
-    setIsClient(true);
   }, []);
 
   const userProfileDoc = useMemoFirebase(() => {
@@ -216,7 +214,7 @@ export default function FinanceiroPage() {
 
   const isLoading = isLoadingProfile || isLoadingAppointments || isLoadingServices || isLoadingEmployees || isLoadingClients;
 
-  if (isLoading) {
+  if (isLoading || !currentDate) {
     return (
        <div className="p-4 md:p-6 space-y-6">
         <header>
@@ -426,4 +424,5 @@ export default function FinanceiroPage() {
     </>
   );
 }
+
 

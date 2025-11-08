@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useMemo, useState, useEffect, useCallback } from 'react';
@@ -44,7 +45,6 @@ type EnrichedAppointment = Appointment & {
 
 export default function AgendaPage() {
   const [date, setDate] = useState<Date | undefined>(undefined);
-  const [isClient, setIsClient] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<EnrichedAppointment | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [appointmentToDelete, setAppointmentToDelete] = useState<EnrichedAppointment | null>(null);
@@ -67,9 +67,8 @@ export default function AgendaPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   useEffect(() => {
-    // Set the initial date and isClient only on the client to avoid hydration mismatch
+    // Set the initial date only on the client to avoid hydration mismatch
     setDate(new Date());
-    setIsClient(true);
   }, []);
 
   useEffect(() => {
@@ -218,7 +217,7 @@ export default function AgendaPage() {
 
   const isLoading = isLoadingProfile || isLoadingAppointments || isLoadingClients || isLoadingServices || isLoadingAllAppointments || isLoadingEmployees;
 
-  if (isLoading) {
+  if (isLoading || !date) {
     return (
       <div className="p-4 md:p-6">
         <header className="mb-6">
@@ -442,5 +441,3 @@ export default function AgendaPage() {
     </>
   );
 }
-
-    

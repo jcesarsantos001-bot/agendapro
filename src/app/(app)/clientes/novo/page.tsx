@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -91,7 +92,6 @@ export default function NovoClientePage() {
     setIsSaving(true);
     try {
         const clientsCollection = collection(firestore, `organizations/${userProfile.organizationId}/clients`);
-        // Math.random() is now called only on the client during the click event
         await addDoc(clientsCollection, {
             name,
             phone,
