@@ -1,4 +1,5 @@
 
+
 export type Organization = {
   id: string;
   name: string;
@@ -12,7 +13,7 @@ export type Plan = {
   price: number;
   appointmentLimit: number;
   clientLimit: number;
-  duration: 'Mensal';
+  duration: 'Mensal' | 'Trimestral' | 'Semestral' | 'Anual';
 };
 
 export type Appointment = {
@@ -77,3 +78,5 @@ export type FinancialSummary = {
     total: number;
     commission?: number;
 }
+
+    

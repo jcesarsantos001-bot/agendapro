@@ -93,9 +93,14 @@ export default function AdminPlansPage() {
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
-  const getDurationSuffix = (duration: 'Mensal' | undefined) => {
-    if (duration === 'Mensal') return '/mês';
-    return '';
+  const getDurationSuffix = (duration: Plan['duration'] | undefined) => {
+    switch (duration) {
+        case 'Mensal': return '/mês';
+        case 'Trimestral': return '/trimestre';
+        case 'Semestral': return '/semestre';
+        case 'Anual': return '/ano';
+        default: return '';
+    }
   }
 
   return (
@@ -203,3 +208,5 @@ export default function AdminPlansPage() {
     </>
   );
 }
+
+    

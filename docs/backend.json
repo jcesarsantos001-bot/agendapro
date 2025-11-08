@@ -30,7 +30,7 @@
         "duration": {
           "type": "string",
           "description": "The duration of the plan.",
-          "enum": ["Mensal"]
+          "enum": ["Mensal", "Trimestral", "Semestral", "Anual"]
         }
       },
       "required": ["id", "name", "price", "appointmentLimit", "clientLimit", "duration"]
@@ -372,3 +372,5 @@
     ]
   }
 }
+
+    

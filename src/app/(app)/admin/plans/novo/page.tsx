@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useFirebase } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { Plan } from '@/lib/types';
 
 export default function NovoPlanoPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function NovoPlanoPage() {
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
-  const [duration, setDuration] = useState<'Mensal'>('Mensal');
+  const [duration, setDuration] = useState<Plan['duration']>('Mensal');
   const [appointmentLimit, setAppointmentLimit] = useState('');
   const [clientLimit, setClientLimit] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -118,12 +119,15 @@ export default function NovoPlanoPage() {
                     <Clock size={16} />
                     Duração
                 </Label>
-                <Select value={duration} onValueChange={(value: 'Mensal') => setDuration(value)}>
+                <Select value={duration} onValueChange={(value: Plan['duration']) => setDuration(value)}>
                     <SelectTrigger id="duration">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="Mensal">Mensal</SelectItem>
+                        <SelectItem value="Trimestral">Trimestral</SelectItem>
+                        <SelectItem value="Semestral">Semestral</SelectItem>
+                        <SelectItem value="Anual">Anual</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -164,3 +168,5 @@ export default function NovoPlanoPage() {
     </div>
   );
 }
+
+    
