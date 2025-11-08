@@ -20,7 +20,7 @@ export default function NewOrganizationPage() {
             <div>
             <h1 className="text-3xl font-bold tracking-tight">Nova Organização</h1>
             <p className="text-muted-foreground">
-                Crie um novo acesso para uma empresa e seu usuário principal.
+                Crie um novo acesso para uma empresa, seu usuário principal e associe a um plano.
             </p>
             </div>
         </header>

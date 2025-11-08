@@ -1,5 +1,34 @@
 {
   "entities": {
+    "Plan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Plan",
+      "type": "object",
+      "description": "Represents a subscription plan for organizations.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the plan."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the plan (e.g., 'Basic', 'Premium')."
+        },
+        "price": {
+          "type": "number",
+          "description": "The monthly price for the plan."
+        },
+        "appointmentLimit": {
+          "type": "number",
+          "description": "The maximum number of appointments allowed per month."
+        },
+        "clientLimit": {
+          "type": "number",
+          "description": "The maximum number of clients an organization can have."
+        }
+      },
+      "required": ["id", "name", "price", "appointmentLimit", "clientLimit"]
+    },
     "Admin": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Admin",
@@ -35,9 +64,13 @@
         "ownerId": {
           "type": "string",
           "description": "The ID of the user who owns/created the organization."
+        },
+        "planId": {
+          "type": "string",
+          "description": "The ID of the subscription plan for this organization."
         }
       },
-      "required": ["id", "name", "ownerId"]
+      "required": ["id", "name", "ownerId", "planId"]
     },
     "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -260,6 +293,16 @@
   },
   "firestore": {
     "structure": [
+      {
+        "path": "/plans/{planId}",
+        "definition": {
+          "entityName": "Plan",
+          "schema": {
+            "$ref": "#/backend/entities/Plan"
+          },
+          "description": "Stores subscription plans. Only admins can read/write."
+        }
+      },
       {
         "path": "/organizations/{organizationId}",
         "definition": {

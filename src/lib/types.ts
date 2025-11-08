@@ -3,6 +3,15 @@ export type Organization = {
   id: string;
   name: string;
   ownerId: string;
+  planId: string;
+};
+
+export type Plan = {
+  id: string;
+  name: string;
+  price: number;
+  appointmentLimit: number;
+  clientLimit: number;
 };
 
 export type Appointment = {

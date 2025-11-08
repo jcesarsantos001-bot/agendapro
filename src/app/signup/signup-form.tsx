@@ -18,10 +18,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Building, User as UserIcon } from "lucide-react";
+import { Eye, EyeOff, Building, User as UserIcon, Package } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useAuth, useUser, useFirebase, useMemoFirebase } from "@/firebase";
+import { useAuth, useUser, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
+import type { Plan } from "@/lib/types";
 
 const FormSchema = z.object({
   name: z.string().min(2, { message: "O nome deve ter pelo menos 2 caracteres."}),
@@ -32,6 +40,7 @@ const FormSchema = z.object({
   password: z.string().min(6, {
     message: "A senha deve ter pelo menos 6 caracteres.",
   }),
+  planId: z.string({ required_error: "Por favor, selecione um plano."}),
 });
 
 interface SignupFormProps {
@@ -44,6 +53,13 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
   const { toast } = useToast();
   const auth = useAuth();
   const { firestore } = useFirebase();
+
+  const plansCollection = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'plans');
+  }, [firestore]);
+
+  const { data: plans, isLoading: isLoadingPlans } = useCollection<Plan>(plansCollection);
 
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -71,6 +87,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
       const orgDocRef = await addDoc(orgsCollection, {
         name: data.organizationName,
         ownerId: user.uid,
+        planId: data.planId,
       });
 
       // 4. Create the user's profile document in Firestore
@@ -173,6 +190,29 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
                   </Button>
                 </div>
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="planId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center gap-2"><Package size={16}/> Plano</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um plano para a organização" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {isLoadingPlans && <SelectItem value="loading" disabled>Carregando...</SelectItem>}
+                  {plans?.map(plan => (
+                    <SelectItem key={plan.id} value={plan.id}>{plan.name} (R$ {plan.price}/mês)</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}

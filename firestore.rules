@@ -47,5 +47,11 @@ service cloud.firestore {
       // Org members can read and write to any subcollection within their own org. Admins can do anything.
       allow read, write: if isOrgMember(orgId) || isAdmin();
     }
+
+    match /plans/{planId} {
+      // Only admins can manage plans. All authenticated users can read them.
+      allow get, list: if isAuth();
+      allow create, update, delete: if isAdmin();
+    }
   }
 }
