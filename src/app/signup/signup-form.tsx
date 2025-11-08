@@ -28,7 +28,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Building, User as UserIcon, Package } from "lucide-react";
 import { useState } from "react";
-import { useAuth, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
+import { useAuth, useFirebase, useMemoFirebase, useCollection, useUser } from "@/firebase";
 import type { Plan } from "@/lib/types";
 
 const FormSchema = z.object({
@@ -53,12 +53,15 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
   const { toast } = useToast();
   const auth = useAuth();
   const { firestore } = useFirebase();
+  const { isUserLoading } = useUser();
 
   const plansCollection = useMemoFirebase(() => {
+    // Only create the collection reference if firestore is available
     if (!firestore) return null;
     return collection(firestore, 'plans');
   }, [firestore]);
 
+  // Pass the potentially null collection reference to useCollection
   const { data: plans, isLoading: isLoadingPlans } = useCollection<Plan>(plansCollection);
 
   const form = useForm<z.infer<typeof FormSchema>>({
@@ -123,6 +126,8 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
       console.error(error);
     }
   }
+
+  const showLoading = (isAdminCreation && isUserLoading) || isLoadingPlans;
 
   return (
     <Form {...form}>
@@ -200,16 +205,15 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-center gap-2"><Package size={16}/> Plano</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoadingPlans}>
+              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={showLoading || !plans}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione um plano para a organização" />
+                    <SelectValue placeholder={showLoading ? "Carregando planos..." : "Selecione um plano para a organização"} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {isLoadingPlans && <SelectItem value="loading" disabled>Carregando...</SelectItem>}
                   {plans?.map(plan => (
-                    <SelectItem key={plan.id} value={plan.id}>{plan.name} (R$ {plan.price}/mês)</SelectItem>
+                    <SelectItem key={plan.id} value={plan.id}>{plan.name} (R$ {plan.price}{plan.duration === 'Mensal' ? '/mês' : '/ano'})</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -217,7 +221,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full text-lg py-6" disabled={form.formState.isSubmitting}>
+        <Button type="submit" className="w-full text-lg py-6" disabled={form.formState.isSubmitting || showLoading}>
           {form.formState.isSubmitting ? "Criando..." : "Criar Nova Organização"}
         </Button>
       </form>
