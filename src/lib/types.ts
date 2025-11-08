@@ -5,6 +5,7 @@ export type Organization = {
   name: string;
   ownerId: string;
   planId: string;
+  trialEndsAt?: string; // ISO Date string
 };
 
 export type Plan = {
@@ -78,5 +79,3 @@ export type FinancialSummary = {
     total: number;
     commission?: number;
 }
-
-    

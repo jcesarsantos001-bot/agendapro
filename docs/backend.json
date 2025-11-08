@@ -74,6 +74,11 @@
         "planId": {
           "type": "string",
           "description": "The ID of the subscription plan for this organization."
+        },
+        "trialEndsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The ISO timestamp when the free trial period for the organization ends."
         }
       },
       "required": ["id", "name", "ownerId", "planId"]
@@ -372,5 +377,3 @@
     ]
   }
 }
-
-    

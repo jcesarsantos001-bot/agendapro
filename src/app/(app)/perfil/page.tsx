@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import {
   LogOut,
@@ -13,7 +14,8 @@ import {
   Save,
   Goal,
   Camera,
-  Package
+  Package,
+  Clock
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useMemo } from "react";
@@ -23,6 +25,8 @@ import type { UserProfile, Organization, Plan } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { format, isFuture, parseISO } from "date-fns";
+import { ptBR } from 'date-fns/locale';
 
 const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
@@ -71,6 +75,11 @@ export default function PerfilPage() {
       if (!organization || !allPlans) return null;
       return allPlans.find(plan => plan.id === organization.planId);
   }, [organization, allPlans]);
+
+  const isTrialActive = useMemo(() => {
+    if (!organization?.trialEndsAt) return false;
+    return isFuture(parseISO(organization.trialEndsAt));
+  }, [organization]);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('app-theme') || 'pink';
@@ -175,6 +184,14 @@ export default function PerfilPage() {
                     <span className="font-semibold">{formatCurrency(currentPlan.price)}{getDurationSuffix(currentPlan.duration)}</span>
                 </div>
               </CardContent>
+              {isTrialActive && (
+                <CardFooter className="pt-4 border-t">
+                  <div className="flex items-center gap-2 text-sm text-yellow-600 dark:text-yellow-400">
+                    <Clock size={16} />
+                    <span>Seu período de teste termina em: <strong>{format(parseISO(organization.trialEndsAt!), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}</strong></span>
+                  </div>
+                </CardFooter>
+              )}
             </Card>
           )
         )}
@@ -259,4 +276,3 @@ export default function PerfilPage() {
     </div>
   );
 }
-
