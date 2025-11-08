@@ -62,7 +62,7 @@ export function SideMenu() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/80 p-4 backdrop-blur-lg">
+      <header className="flex items-center justify-between border-b bg-background p-4">
         <div className="flex items-center gap-2">
           <div className="rounded-lg bg-primary p-2">
             <ClipboardCheck className="h-6 w-6 text-primary-foreground" />
