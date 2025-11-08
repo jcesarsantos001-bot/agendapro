@@ -27,8 +27,8 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Building, User as UserIcon, Package } from "lucide-react";
-import { useState, useEffect } from "react";
-import { useAuth, useUser, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
+import { useState } from "react";
+import { useAuth, useFirebase, useMemoFirebase, useCollection } from "@/firebase";
 import type { Plan } from "@/lib/types";
 
 const FormSchema = z.object({
@@ -200,7 +200,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="flex items-center gap-2"><Package size={16}/> Plano</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
+              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoadingPlans}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione um plano para a organização" />
