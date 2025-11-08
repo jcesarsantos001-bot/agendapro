@@ -43,6 +43,7 @@ export default function NovoClientePage() {
 
   // Fetch plan to get clientLimit
   const planDocRef = useMemoFirebase(() => {
+      // Aguarda até que o planId esteja disponível antes de criar a referência
       if(!firestore || !planId) return null;
       return doc(firestore, 'plans', planId);
   }, [firestore, planId]);
@@ -57,7 +58,18 @@ export default function NovoClientePage() {
 
 
   const handleSave = async () => {
-    if (!firestore || !user || isSaving || !userProfile || !clients || !plan) return;
+    if (!firestore || !user || isSaving || !userProfile || !clients) return;
+    
+    // Mostra um erro se o plano não foi carregado
+    if (!plan) {
+         toast({
+            variant: "destructive",
+            title: 'Não foi possível verificar seu plano',
+            description: 'Aguarde um momento e tente novamente.',
+        });
+        return;
+    }
+
 
     if (!name.trim()) {
         toast({
