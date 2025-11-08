@@ -67,6 +67,7 @@ export type UserProfile = {
     email: string;
     organizationId: string;
     monthlyGoal?: number;
+    photoURL?: string;
 }
 
 export type FinancialSummary = {

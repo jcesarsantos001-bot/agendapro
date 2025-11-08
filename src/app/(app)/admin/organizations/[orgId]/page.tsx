@@ -4,14 +4,19 @@
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Building, Users, Mail, User } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowLeft, Building, Users, Mail, User, Package, Calendar, Edit, Save } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useDoc, useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
-import type { Organization, UserProfile } from '@/lib/types';
+import { doc, collection, updateDoc } from 'firebase/firestore';
+import type { Organization, UserProfile, Plan } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 function DetailsSkeleton() {
     return (
@@ -22,6 +27,14 @@ function DetailsSkeleton() {
                 </CardHeader>
                 <CardContent>
                     <Skeleton className="h-8 w-full" />
+                </CardContent>
+            </Card>
+            <Card>
+                 <CardHeader>
+                    <Skeleton className="h-6 w-32" />
+                </CardHeader>
+                 <CardContent>
+                    <Skeleton className="h-20 w-full" />
                 </CardContent>
             </Card>
             <Card>
@@ -49,11 +62,17 @@ function DetailsSkeleton() {
     )
 }
 
+const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+
 
 export default function OrganizationDetailsPage() {
   const params = useParams();
   const { orgId } = params;
   const { firestore } = useFirebase();
+  const { toast } = useToast();
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | undefined>();
+  const [isSaving, setIsSaving] = useState(false);
 
   const orgIdString = Array.isArray(orgId) ? orgId[0] : orgId;
 
@@ -62,7 +81,7 @@ export default function OrganizationDetailsPage() {
     if (!firestore || !orgIdString) return null;
     return doc(firestore, 'organizations', orgIdString);
   }, [firestore, orgIdString]);
-  const { data: organization, isLoading: isLoadingOrg } = useDoc<Organization>(orgDocRef);
+  const { data: organization, isLoading: isLoadingOrg, error: orgError } = useDoc<Organization>(orgDocRef);
   
   // Fetch all users
   const usersCollectionRef = useMemoFirebase(() => {
@@ -71,15 +90,83 @@ export default function OrganizationDetailsPage() {
   }, [firestore]);
   const { data: allUsers, isLoading: isLoadingUsers } = useCollection<UserProfile>(usersCollectionRef);
 
+  // Fetch all plans
+  const plansCollectionRef = useMemoFirebase(() => {
+      if(!firestore) return null;
+      return collection(firestore, 'plans');
+  }, [firestore]);
+  const { data: allPlans, isLoading: isLoadingPlans } = useCollection<Plan>(plansCollectionRef);
+
   // Filter users for the current organization
   const organizationUsers = useMemo(() => {
       if (!allUsers || !orgIdString) return [];
       return allUsers.filter(user => user.organizationId === orgIdString);
   }, [allUsers, orgIdString]);
   
-  const isLoading = isLoadingOrg || isLoadingUsers;
+  // Find the organization's current plan
+  const currentPlan = useMemo(() => {
+      if (!organization || !allPlans) return null;
+      return allPlans.find(plan => plan.id === organization.planId);
+  }, [organization, allPlans]);
+
+  const handleOpenChangeSheet = () => {
+    setSelectedPlanId(organization?.planId);
+    setIsSheetOpen(true);
+  }
+
+  const handleSavePlan = async () => {
+      if (!orgDocRef || !selectedPlanId || isSaving) return;
+      setIsSaving(true);
+      try {
+        await updateDoc(orgDocRef, { planId: selectedPlanId });
+        toast({
+            title: "Plano Alterado!",
+            description: "O plano da organização foi atualizado com sucesso."
+        });
+        setIsSheetOpen(false);
+      } catch (error) {
+          console.error("Error updating plan:", error);
+          toast({
+              title: "Erro",
+              description: "Não foi possível alterar o plano da organização.",
+              variant: "destructive"
+          })
+      } finally {
+        setIsSaving(false);
+      }
+  }
+
+  const isLoading = isLoadingOrg || isLoadingUsers || isLoadingPlans;
+  
+  if (isLoading) {
+      return (
+        <div className="p-4 md:p-6">
+            <header className="mb-6 flex items-center gap-4">
+                <Skeleton className="h-10 w-10" />
+                <div>
+                    <Skeleton className="h-8 w-64 mb-2" />
+                    <Skeleton className="h-5 w-80" />
+                </div>
+            </header>
+            <DetailsSkeleton />
+        </div>
+      )
+  }
+
+  if (orgError || !organization) {
+    return (
+        <div className="p-4 md:p-6 text-center">
+            <h2 className="text-xl font-semibold">Organização não encontrada</h2>
+            <p className="text-muted-foreground">Não foi possível carregar os detalhes da organização.</p>
+            <Button asChild className="mt-4">
+                <Link href="/admin/organizations">Voltar</Link>
+            </Button>
+        </div>
+    )
+  }
 
   return (
+    <>
     <div className="p-4 md:p-6">
         <header className="mb-6 flex items-center gap-4">
             <Button asChild variant="ghost" size="icon">
@@ -95,56 +182,135 @@ export default function OrganizationDetailsPage() {
             </div>
         </header>
 
-        {isLoading ? <DetailsSkeleton /> : (
-            <div className="space-y-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Building />
-                            {organization?.name || 'Carregando...'}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-sm text-muted-foreground">ID da Organização</p>
-                        <p className="text-base font-mono bg-muted p-2 rounded-md break-all">{orgIdString}</p>
-                    </CardContent>
-                </Card>
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Building />
+                        {organization.name}
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm text-muted-foreground">ID da Organização</p>
+                    <p className="text-base font-mono bg-muted p-2 rounded-md break-all">{orgIdString}</p>
+                </CardContent>
+            </Card>
 
-                <Card>
-                    <CardHeader>
+             <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
                         <CardTitle className="flex items-center gap-2">
-                            <Users />
-                            Usuários ({organizationUsers.length})
+                            <Package />
+                            Plano Atual
                         </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {organizationUsers.length > 0 ? (
-                             <div className="space-y-4">
-                                {organizationUsers.map(user => (
-                                    <div key={user.id} className="flex items-center gap-4 p-2 rounded-lg hover:bg-accent">
-                                        <Avatar>
-                                            <AvatarImage src={user.photoURL || undefined} data-ai-hint="person portrait"/>
-                                            <AvatarFallback><User size={16}/></AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1">
-                                            <p className="font-semibold">{user.name}</p>
-                                            <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-                                                <Mail size={12}/>
-                                                <span>{user.email}</span>
-                                            </div>
+                        <Button variant="outline" size="sm" onClick={handleOpenChangeSheet}>
+                            <Edit size={14} className="mr-2"/>
+                            Alterar Plano
+                        </Button>
+                    </div>
+                    {currentPlan ? (
+                        <CardDescription className="flex items-center gap-2 pt-2">
+                            <span className="text-base font-bold text-primary">{currentPlan.name} - {formatCurrency(currentPlan.price)}/mês</span>
+                        </CardDescription>
+                    ) : (
+                         <CardDescription>Nenhum plano associado.</CardDescription>
+                    )}
+                </CardHeader>
+                {currentPlan && (
+                    <CardContent className="grid grid-cols-2 gap-4 text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                            <Calendar size={14} />
+                            <span>Agendamentos: <strong>{currentPlan.appointmentLimit} /mês</strong></span>
+                        </div>
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                            <Users size={14} />
+                            <span>Clientes: <strong>{currentPlan.clientLimit}</strong></span>
+                        </div>
+                    </CardContent>
+                )}
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Users />
+                        Usuários ({organizationUsers.length})
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    {organizationUsers.length > 0 ? (
+                            <div className="space-y-4">
+                            {organizationUsers.map(user => (
+                                <div key={user.id} className="flex items-center gap-4 p-2 rounded-lg hover:bg-accent">
+                                    <Avatar>
+                                        <AvatarImage src={user.photoURL || undefined} data-ai-hint="person portrait"/>
+                                        <AvatarFallback><User size={16}/></AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1">
+                                        <p className="font-semibold">{user.name}</p>
+                                        <div className="text-sm text-muted-foreground flex items-center gap-1.5">
+                                            <Mail size={12}/>
+                                            <span>{user.email}</span>
                                         </div>
                                     </div>
-                                ))}
-                             </div>
-                        ) : (
-                            <p className="text-sm text-muted-foreground text-center py-4">
-                                Nenhum usuário encontrado para esta organização.
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-        )}
+                                </div>
+                            ))}
+                            </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">
+                            Nenhum usuário encontrado para esta organização.
+                        </p>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
     </div>
+     <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+        <SheetContent className="flex flex-col">
+          <SheetHeader>
+            <SheetTitle>Alterar Plano de Assinatura</SheetTitle>
+            <SheetDescription>
+              Selecione o novo plano para a organização <span className="font-semibold">{organization.name}</span>.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 py-4">
+            <RadioGroup 
+              value={selectedPlanId} 
+              onValueChange={setSelectedPlanId}
+              className="space-y-3"
+            >
+              {allPlans?.map(plan => (
+                <Label 
+                  key={plan.id}
+                  htmlFor={plan.id}
+                  className={cn(
+                      "flex flex-col rounded-lg border-2 p-4 transition-colors cursor-pointer",
+                      selectedPlanId === plan.id ? "border-primary bg-primary/5" : "border-border hover:bg-accent"
+                  )}
+                >
+                    <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-3">
+                           <RadioGroupItem value={plan.id} id={plan.id} />
+                            <span className="font-bold text-base">{plan.name}</span>
+                        </div>
+                        <span className="font-semibold text-primary">{formatCurrency(plan.price)}/mês</span>
+                    </div>
+                    <div className="pl-8 pt-2 text-xs text-muted-foreground grid grid-cols-2 gap-x-4">
+                         <p>Até {plan.appointmentLimit} agendamentos/mês</p>
+                         <p>Até {plan.clientLimit} clientes</p>
+                    </div>
+                </Label>
+              ))}
+            </RadioGroup>
+          </div>
+          <SheetFooter>
+            <Button variant="outline" onClick={() => setIsSheetOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSavePlan} disabled={isSaving || selectedPlanId === organization.planId}>
+                {isSaving ? "Salvando..." : "Salvar Alterações"}
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
