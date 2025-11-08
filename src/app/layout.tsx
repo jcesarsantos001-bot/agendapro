@@ -16,7 +16,7 @@ const ThemeLoaderScript = () => (
     {`
       (function() {
         try {
-          const theme = localStorage.getItem('app-theme') || 'purple';
+          const theme = localStorage.getItem('app-theme') || 'pink';
           document.documentElement.className = 'theme-' + theme;
         } catch (e) {}
       })();

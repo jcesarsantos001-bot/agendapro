@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label";
 export default function PerfilPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [activeTheme, setActiveTheme] = useState("purple");
+  const [activeTheme, setActiveTheme] = useState("pink");
   const { user } = useUser();
   const { firestore } = useFirebase();
   const [monthlyGoal, setMonthlyGoal] = useState<string>('');
@@ -38,7 +38,7 @@ export default function PerfilPage() {
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('app-theme') || 'purple';
+    const savedTheme = localStorage.getItem('app-theme') || 'pink';
     setActiveTheme(savedTheme);
     // document.documentElement.className is set in a script in the root layout
     // to avoid a flash of the default theme.
@@ -50,7 +50,7 @@ export default function PerfilPage() {
 
   const handleThemeChange = (themeName: string) => {
     setActiveTheme(themeName);
-    document.documentElement.className = `theme-${themeName}`;
+    document.documentElement.className = 'theme-' + themeName;
     localStorage.setItem('app-theme', themeName);
   };
 
@@ -84,7 +84,7 @@ export default function PerfilPage() {
   }
 
   const themes = [
-    { name: "purple", label: "Roxo", color: "bg-purple-600" },
+    { name: "pink", label: "Rosa", color: "bg-pink-500" },
     { name: "blue", label: "Azul", color: "bg-blue-500" },
     { name: "green", label: "Verde", color: "bg-green-500" },
     { name: "black", label: "Preto", color: "bg-gray-800" },
