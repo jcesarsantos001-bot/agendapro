@@ -11,38 +11,46 @@ import type { Organization } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminOrganizationsPage() {
   const { firestore } = useFirebase();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  // Temporarily setting isAdmin to true for development purposes
-  const isAdmin = true;
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+      return;
+    }
+
+    if (user) {
+      user.getIdTokenResult(true).then((idTokenResult) => { // Force refresh token
+        const claims = idTokenResult.claims;
+        const userIsAdmin = !!claims.admin;
+        setIsAdmin(userIsAdmin);
+        if (!userIsAdmin) {
+          toast({
+            title: "Acesso Negado",
+            description: "Você não tem permissão para ver esta página.",
+            variant: "destructive"
+          });
+          router.replace('/dashboard');
+        }
+      });
+    }
+  }, [user, isUserLoading, router, toast]);
 
   const organizationsCollection = useMemoFirebase(() => {
-    if (!firestore || !isAdmin) return null;
+    if (!firestore || !isAdmin) return null; // Only fetch if user is admin
     return collection(firestore, 'organizations');
   }, [firestore, isAdmin]);
 
   const { data: organizations, isLoading: isLoadingOrganizations } = useCollection<Organization>(organizationsCollection);
 
-  const isLoading = isUserLoading || isLoadingOrganizations;
-
-  useEffect(() => {
-      if (!isUserLoading && !user) {
-          router.replace('/login');
-      }
-      // This is a temporary measure for development.
-      // In a real scenario, you'd check for admin claims and redirect if not an admin.
-      /*
-      if (!isUserLoading && !isAdmin) {
-          toast({ title: "Acesso Negado", description: "Você não tem permissão para ver esta página.", variant: "destructive" });
-          router.replace('/dashboard');
-      }
-      */
-  }, [user, isUserLoading, router]);
-
+  const isLoading = isUserLoading || !isAdmin || isLoadingOrganizations;
 
   return (
     <div className="p-4 md:p-6">
@@ -70,7 +78,7 @@ export default function AdminOrganizationsPage() {
               <Skeleton className="h-28 w-full" />
             </>
           )}
-          {organizations && organizations.length > 0 ? (
+          {!isLoading && organizations && organizations.length > 0 ? (
             organizations.map((org) => (
               <Link key={org.id} href={`/admin/organizations/${org.id}`} className="block">
                 <Card className="shadow-sm transition-all hover:shadow-md hover:border-primary/50 cursor-pointer">

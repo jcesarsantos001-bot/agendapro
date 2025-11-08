@@ -28,7 +28,7 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAuth(); // Temporarily allow any authenticated user to list for admin UI
+      allow list: if isAdmin();
       allow update, delete: if isOwner(userId) || isAdmin();
       // Any authenticated user can create their own profile during signup.
       allow create: if isOwner(userId);
@@ -36,11 +36,11 @@ service cloud.firestore {
     
     match /organizations/{orgId} {
       // Org members can read their own org document. The owner can update it. Admins can do anything.
-      allow get: if isAuth(); // Temporarily allow any authenticated user to get
+      allow get: if isOrgMember(orgId) || isAdmin();
       allow create: if isAuth(); // Any authenticated user can create an org
       allow update: if isOrgOwner(orgId) || isAdmin();
       allow delete: if isOrgOwner(orgId) || isAdmin();
-      allow list: if isAuth(); // Temporarily allow any authenticated user to list
+      allow list: if isAdmin();
     }
 
     match /organizations/{orgId}/{document=**} {

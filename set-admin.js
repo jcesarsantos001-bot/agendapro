@@ -1,3 +1,4 @@
+
 // Este é um script de exemplo para ser executado em um ambiente Node.js.
 // Ele NÃO faz parte do aplicativo Next.js e serve apenas como documentação.
 

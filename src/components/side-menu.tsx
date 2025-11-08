@@ -24,10 +24,17 @@ export function SideMenu() {
   const { toast } = useToast();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  
-  // Temporarily setting isAdmin to true for development purposes
-  const isAdmin = true;
+  const [isAdmin, setIsAdmin] = useState(false);
 
+  useEffect(() => {
+    if (user) {
+      user.getIdTokenResult().then((idTokenResult) => {
+        const claims = idTokenResult.claims;
+        setIsAdmin(!!claims.admin);
+      });
+    }
+  }, [user]);
+  
   const handleLogout = async () => {
     if (auth) {
       await auth.signOut();

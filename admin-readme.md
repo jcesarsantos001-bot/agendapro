@@ -1,3 +1,4 @@
+
 # Como Tornar um Usuário Administrador
 
 O arquivo `set-admin.js` é um script de exemplo para ser executado em um ambiente Node.js (ou seja, no seu computador local, não no navegador) para conceder permissões de administrador a um usuário no Firebase.
@@ -22,7 +23,7 @@ Uma vez que um usuário tem `{ admin: true }` em seu token de autenticação, as
     *   Vá para o **Console do Firebase** do seu projeto.
     *   Clique no ícone de engrenagem (Configurações do Projeto) ao lado de "Visão geral do projeto".
     *   Vá para a aba **Contas de Serviço**.
-    *   Clique em **Gerar nova chave privada** e salve o arquivo `.json` que será baixado. **TRATE ESTE ARQUIVO COMO UMA SENHA!** Não o compartilhe e não o adicione ao seu controle de versão (Git).
+    *   Clique em **Gerar nova chave privada** e salve o arquivo `.json` que será baixado. **TRATE ESTE ARQUILO COMO UMA SENHA!** Não o compartilhe e não o adicione ao seu controle de versão (Git).
 
 3.  **Configure a Variável de Ambiente:**
     Para que o script encontre suas credenciais, você precisa dizer a ele onde o arquivo `.json` está. No seu terminal, execute (substitua `caminho/para/seu/arquivo.json` pelo caminho real):
