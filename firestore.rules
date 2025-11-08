@@ -49,8 +49,8 @@ service cloud.firestore {
     }
 
     match /plans/{planId} {
-      // Anyone can view plans. Only admins can manage them.
-      allow get, list: if true;
+      // Authenticated users (including anonymous) can view plans. Only admins can manage them.
+      allow get, list: if isAuth();
       allow create, update, delete: if isAdmin();
     }
   }

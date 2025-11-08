@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, updateProfile, signInAnonymously } from "firebase/auth";
 import { addDoc, collection, doc, setDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Building, User as UserIcon, Package } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth, useFirebase, useMemoFirebase, useCollection, useUser } from "@/firebase";
 import type { Plan } from "@/lib/types";
 
@@ -53,15 +53,32 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
   const { toast } = useToast();
   const auth = useAuth();
   const { firestore } = useFirebase();
-  const { isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    // If it's a public signup page and the user isn't logged in, sign them in anonymously
+    if (!isAdminCreation && !user && !isUserLoading && auth) {
+      signInAnonymously(auth).catch((error) => {
+        console.error("Anonymous sign-in failed:", error);
+        toast({
+            variant: "destructive",
+            title: "Erro de Conexão",
+            description: "Não foi possível estabelecer uma sessão segura para carregar os planos.",
+        });
+      });
+    }
+  }, [isAdminCreation, user, isUserLoading, auth, toast]);
+
 
   const plansCollection = useMemoFirebase(() => {
-    // Only create the collection reference if firestore is available
-    if (!firestore) return null;
-    return collection(firestore, 'plans');
-  }, [firestore]);
+    // Only fetch plans if firestore is ready and we have some form of auth (anonymous or real)
+    if (!firestore || isUserLoading) return null;
+    if(isAdminCreation && !user) return null; // Admin must be logged in
+    if(!isAdminCreation && !user) return null; // Public page needs at least anon user
 
-  // Pass the potentially null collection reference to useCollection
+    return collection(firestore, 'plans');
+  }, [firestore, isUserLoading, user, isAdminCreation]);
+
   const { data: plans, isLoading: isLoadingPlans } = useCollection<Plan>(plansCollection);
 
   const form = useForm<z.infer<typeof FormSchema>>({
@@ -127,7 +144,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
     }
   }
 
-  const showLoading = (isAdminCreation && isUserLoading) || isLoadingPlans;
+  const showLoading = isUserLoading || isLoadingPlans;
 
   return (
     <Form {...form}>
@@ -139,7 +156,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
             <FormItem>
               <FormLabel className="flex items-center gap-2"><Building size={16}/> Nome da Empresa</FormLabel>
               <FormControl>
-                <Input placeholder="Nome da nova empresa" {...field} />
+                <Input placeholder="Nome da sua empresa" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -150,9 +167,9 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="flex items-center gap-2"><UserIcon size={16}/> Nome do Proprietário</FormLabel>
+              <FormLabel className="flex items-center gap-2"><UserIcon size={16}/> Seu Nome</FormLabel>
               <FormControl>
-                <Input placeholder="Nome do seu cliente" {...field} />
+                <Input placeholder="Seu nome completo" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -163,9 +180,9 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email de Acesso (do Cliente)</FormLabel>
+              <FormLabel>Seu Email de Acesso</FormLabel>
               <FormControl>
-                <Input placeholder="cliente@email.com" {...field} />
+                <Input placeholder="seu@email.com" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -176,12 +193,12 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Senha de Acesso (para o Cliente)</FormLabel>
+              <FormLabel>Crie sua Senha</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input 
                     type={showPassword ? "text" : "password"} 
-                    placeholder="Crie uma senha para seu cliente" 
+                    placeholder="Mínimo de 6 caracteres" 
                     {...field} 
                   />
                   <Button
@@ -222,7 +239,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
           )}
         />
         <Button type="submit" className="w-full text-lg py-6" disabled={form.formState.isSubmitting || showLoading}>
-          {form.formState.isSubmitting ? "Criando..." : "Criar Nova Organização"}
+          {form.formState.isSubmitting ? "Criando..." : (isAdminCreation ? "Criar Nova Organização" : "Criar Minha Conta")}
         </Button>
       </form>
     </Form>
