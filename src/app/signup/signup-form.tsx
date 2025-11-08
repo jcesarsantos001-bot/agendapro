@@ -71,13 +71,10 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
 
 
   const plansCollection = useMemoFirebase(() => {
-    // Only fetch plans if firestore is ready and we have some form of auth (anonymous or real)
-    if (!firestore || isUserLoading) return null;
-    if(isAdminCreation && !user) return null; // Admin must be logged in
-    if(!isAdminCreation && !user) return null; // Public page needs at least anon user
-
+    // Only fetch plans if firestore and a user (anonymous or real) are available.
+    if (!firestore || !user) return null;
     return collection(firestore, 'plans');
-  }, [firestore, isUserLoading, user, isAdminCreation]);
+  }, [firestore, user]);
 
   const { data: plans, isLoading: isLoadingPlans } = useCollection<Plan>(plansCollection);
 
@@ -144,7 +141,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
     }
   }
 
-  const showLoading = isUserLoading || isLoadingPlans;
+  const showLoading = isLoadingPlans || (isUserLoading && !user);
 
   return (
     <Form {...form}>
@@ -230,7 +227,7 @@ export function SignupForm({ isAdminCreation = false }: SignupFormProps) {
                 </FormControl>
                 <SelectContent>
                   {plans?.map(plan => (
-                    <SelectItem key={plan.id} value={plan.id}>{plan.name} (R$ {plan.price}{plan.duration === 'Mensal' ? '/mês' : '/ano'})</SelectItem>
+                    <SelectItem key={plan.id} value={plan.id}>{plan.name} (R$ {plan.price}{plan.duration === 'Mensal' ? '/mês' : ''}{plan.duration === 'Anual' ? '/ano' : ''}{plan.duration === 'Trimestral' ? '/trimestre' : ''}{plan.duration === 'Semestral' ? '/semestre' : ''})</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
