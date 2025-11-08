@@ -3,7 +3,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import {
   LogOut,
@@ -13,14 +13,29 @@ import {
   Save,
   Goal,
   Camera,
+  Package
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
-import { useUser, useFirebase, useDoc, useMemoFirebase } from "@/firebase";
-import { doc, updateDoc } from "firebase/firestore";
-import type { UserProfile } from "@/lib/types";
+import { useState, useEffect, useMemo } from "react";
+import { useUser, useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
+import { doc, updateDoc, collection } from "firebase/firestore";
+import type { UserProfile, Organization, Plan } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+
+const getDurationSuffix = (duration: Plan['duration'] | undefined) => {
+    switch (duration) {
+        case 'Mensal': return '/mês';
+        case 'Trimestral': return '/trimestre';
+        case 'Semestral': return '/semestre';
+        case 'Anual': return '/ano';
+        default: return '';
+    }
+}
+
 
 export default function PerfilPage() {
   const router = useRouter();
@@ -36,6 +51,26 @@ export default function PerfilPage() {
   }, [firestore, user]);
 
   const { data: userProfile, isLoading: isLoadingProfile } = useDoc<UserProfile>(userProfileDoc);
+
+  // Fetch organization
+  const orgDocRef = useMemoFirebase(() => {
+    if (!firestore || !userProfile?.organizationId) return null;
+    return doc(firestore, 'organizations', userProfile.organizationId);
+  }, [firestore, userProfile]);
+  const { data: organization, isLoading: isLoadingOrg } = useDoc<Organization>(orgDocRef);
+  
+  // Fetch all plans
+  const plansCollectionRef = useMemoFirebase(() => {
+    if(!firestore) return null;
+    return collection(firestore, 'plans');
+  }, [firestore]);
+  const { data: allPlans, isLoading: isLoadingPlans } = useCollection<Plan>(plansCollectionRef);
+
+  // Find the organization's current plan
+  const currentPlan = useMemo(() => {
+      if (!organization || !allPlans) return null;
+      return allPlans.find(plan => plan.id === organization.planId);
+  }, [organization, allPlans]);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('app-theme') || 'pink';
@@ -90,6 +125,8 @@ export default function PerfilPage() {
     { name: "black", label: "Preto", color: "bg-gray-800" },
   ];
   
+  const isLoading = isLoadingProfile || isLoadingOrg || isLoadingPlans;
+  
   return (
     <div className="bg-muted/20 min-h-full">
       <div className="p-4 md:p-6">
@@ -110,6 +147,37 @@ export default function PerfilPage() {
             <h2 className="text-2xl font-semibold">{user?.displayName || 'Usuário'}</h2>
             <p className="text-muted-foreground">{user?.email}</p>
         </div>
+
+        {isLoading ? (
+            <Card className="mb-6">
+                <CardHeader>
+                  <Skeleton className="h-5 w-24" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-4 w-48" />
+                </CardContent>
+            </Card>
+        ) : (
+          currentPlan && (
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                  <Package size={20} />
+                  Meu Plano
+                </CardTitle>
+                <CardDescription>
+                  Plano de assinatura atual da sua organização.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex justify-between items-center bg-accent/50 p-4 rounded-lg">
+                    <span className="font-bold text-lg text-primary">{currentPlan.name}</span>
+                    <span className="font-semibold">{formatCurrency(currentPlan.price)}{getDurationSuffix(currentPlan.duration)}</span>
+                </div>
+              </CardContent>
+            </Card>
+          )
+        )}
 
         <Card className="mb-6">
             <CardHeader>
@@ -191,3 +259,4 @@ export default function PerfilPage() {
     </div>
   );
 }
+
